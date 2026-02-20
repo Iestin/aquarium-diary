@@ -3,9 +3,11 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import { Tank, Livestock } from '@/types';
+import { Tank, Livestock, WaterParameter } from '@/types';
 import LivestockForm, { LivestockFormData } from '@/components/LivestockForm';
 import LivestockList from '@/components/LivestockList';
+import WaterParameterForm, { WaterParameterFormData } from '@/components/WaterParameterForm';
+import WaterParameterList from '@/components/WaterParameterList';
 
 const WATER_TYPE_COLORS: Record<string, string> = {
   Fresh: 'bg-green-100 text-green-800',
@@ -19,11 +21,13 @@ export default function TankDetailPage() {
 
   const [tank, setTank] = useState<Tank | null>(null);
   const [livestock, setLivestock] = useState<Livestock[]>([]);
+  const [waterParams, setWaterParams] = useState<WaterParameter[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const [showForm, setShowForm] = useState(false);
   const [editingItem, setEditingItem] = useState<Livestock | null>(null);
+  const [showWaterForm, setShowWaterForm] = useState(false);
 
   useEffect(() => {
     fetchData();
@@ -31,9 +35,10 @@ export default function TankDetailPage() {
 
   async function fetchData() {
     try {
-      const [tankRes, livestockRes] = await Promise.all([
+      const [tankRes, livestockRes, waterRes] = await Promise.all([
         fetch(`/api/tanks/${tankId}`),
         fetch(`/api/tanks/${tankId}/livestock`),
+        fetch(`/api/tanks/${tankId}/water-parameters`),
       ]);
 
       if (!tankRes.ok) {
@@ -43,9 +48,11 @@ export default function TankDetailPage() {
 
       const tankData: Tank = await tankRes.json();
       const livestockData: Livestock[] = livestockRes.ok ? await livestockRes.json() : [];
+      const waterData: WaterParameter[] = waterRes.ok ? await waterRes.json() : [];
 
       setTank(tankData);
       setLivestock(livestockData);
+      setWaterParams(waterData);
     } catch {
       setError('Failed to load tank data');
     } finally {
@@ -109,6 +116,24 @@ export default function TankDetailPage() {
     }
 
     setLivestock((prev) => prev.filter((l) => l.id !== item.id));
+  }
+
+  async function handleAddWaterParam(formData: WaterParameterFormData) {
+    const res = await fetch(`/api/tanks/${tankId}/water-parameters`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(formData),
+    });
+
+    if (!res.ok) {
+      const body = await res.json();
+      setError(body.error ?? 'Failed to save water test');
+      return;
+    }
+
+    const created: WaterParameter = await res.json();
+    setWaterParams((prev) => [created, ...prev]);
+    setShowWaterForm(false);
   }
 
   if (loading) {
@@ -201,6 +226,31 @@ export default function TankDetailPage() {
         }}
         onRemove={handleRemove}
       />
+
+      <div className="mb-6 mt-10 flex items-center justify-between">
+        <h2 className="text-lg font-semibold text-gray-800">Water Tests</h2>
+        {!showWaterForm && (
+          <button
+            onClick={() => setShowWaterForm(true)}
+            className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+          >
+            Add Water Test
+          </button>
+        )}
+      </div>
+
+      {showWaterForm && (
+        <div className="mb-6 rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
+          <h3 className="mb-4 text-base font-semibold text-gray-800">New Water Test</h3>
+          <WaterParameterForm
+            waterType={tank.waterType}
+            onSubmit={handleAddWaterParam}
+            onCancel={() => setShowWaterForm(false)}
+          />
+        </div>
+      )}
+
+      <WaterParameterList entries={waterParams} />
     </main>
   );
 }
