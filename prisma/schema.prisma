@@ -33,6 +33,8 @@ model MaintenanceEvent {
   tank        Tank     @relation(fields: [tankId], references: [id])
   tankId      Int
   description String?
+  speciesName String?
+  count       Int      @default(1)
   createdAt   DateTime @default(now())
 }
 
@@ -41,6 +43,8 @@ model DeathEvent {
   tank        Tank     @relation(fields: [tankId], references: [id])
   tankId      Int
   description String?
+  speciesName String?
+  count       Int      @default(1)
   createdAt   DateTime @default(now())
 }
 
