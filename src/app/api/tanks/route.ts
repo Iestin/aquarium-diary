@@ -1,26 +1,38 @@
-import { NextApiRequest, NextApiResponse } from 'next';
-import { ZodSchema, ZodError } from 'zod';
-import { getMaintenanceEvents } from '../../../lib/db';
+import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+import { prisma } from '../../../lib/db';
 
-const querySchema: ZodSchema = z.object({
-  tankId: z.string().optional(), // Add your validation schema for tankId here
-  startDate: z.string().optional(), // Add your validation schema for startDate here
-  endDate: z.string().optional(), // Add your validation schema for endDate here
+const querySchema = z.object({
+  tankId: z.string().optional(),
+  startDate: z.string().optional(),
+  endDate: z.string().optional(),
 });
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export async function GET(req: NextRequest) {
   try {
-    const parsedQuery = querySchema.parse(req.query);
-    const events = await getMaintenanceEvents({
-      tankId: parsedQuery.tankId || undefined,
-      startDate: parsedQuery.startDate ? new Date(parsedQuery.startDate) : undefined,
-      endDate: parsedQuery.endDate ? new Date(parsedQuery.endDate) : undefined,
-    }); // Fetch maintenance events based on tankId and date range if provided
-    return res.status(200).json(events);
+    const { searchParams } = req.nextUrl;
+    const parsed = querySchema.parse(Object.fromEntries(searchParams));
+
+    const events = await prisma.maintenanceEvent.findMany({
+      where: {
+        ...(parsed.tankId && { tankId: parseInt(parsed.tankId, 10) }),
+        ...(parsed.startDate || parsed.endDate
+          ? {
+              createdAt: {
+                ...(parsed.startDate && { gte: new Date(parsed.startDate) }),
+                ...(parsed.endDate && { lte: new Date(parsed.endDate) }),
+              },
+            }
+          : {}),
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    return NextResponse.json(events);
   } catch (error) {
-    if (error instanceof ZodError) {
-      return res.status(400).json({ error: 'Invalid request query' });
+    if (error instanceof z.ZodError) {
+      return NextResponse.json({ error: 'Invalid query parameters' }, { status: 400 });
     }
-    return res.status(500).json({ error: 'Internal server error' });
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
