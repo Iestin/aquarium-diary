@@ -1,0 +1,41 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Tank {
+  id    Int      @default(autoincrement()) @id @db.ObjectId
+  name  String   @unique
+  parameters WaterParameter[]
+  events MaintenanceEvent[]
+}
+
+model WaterParameter {
+  id       Int      @default(autoincrement()) @id @db.ObjectId
+  tank     Tank     @relation(fields: [tankId], references: [id])
+  tankId   Int
+  ph       Float?
+  temperature    Float?
+  createdAt DateTime @default(now())
+}
+
+model MaintenanceEvent {
+  id          Int      @default(autoincrement()) @id @db.ObjectId
+  type        String
+  tank        Tank     @relation(fields: [tankId], references: [id])
+  tankId      Int
+  description String?
+  createdAt   DateTime @default(now())
+}
+
+model DeathEvent {
+  id          Int      @default(autoincrement()) @id @db.ObjectId
+  tank        Tank     @relation(fields<｜begin▁of▁sentence｜>[tankId], references: [id])
+  tankId      Int
+  description String?
+  createdAt   DateTime @default(now())
+}
