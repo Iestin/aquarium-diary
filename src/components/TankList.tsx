@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { Tank } from '@/types';
 
 interface TankListProps {
@@ -30,7 +31,7 @@ export default function TankList({ tanks, onEdit, onDelete }: TankListProps) {
           key={tank.id}
           className="flex items-center justify-between rounded-lg border border-gray-200 bg-white p-4 shadow-sm"
         >
-          <div className="min-w-0 flex-1">
+          <Link href={`/tanks/${tank.id}`} className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
               <span className="font-medium text-gray-900">{tank.name}</span>
               <span
@@ -44,7 +45,7 @@ export default function TankList({ tanks, onEdit, onDelete }: TankListProps) {
             {tank.description && (
               <p className="mt-1 text-sm text-gray-500 truncate">{tank.description}</p>
             )}
-          </div>
+          </Link>
           <div className="ml-4 flex shrink-0 gap-2">
             <button
               onClick={() => onEdit(tank)}
