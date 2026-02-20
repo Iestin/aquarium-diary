@@ -15,6 +15,7 @@ model Tank {
   parameters  WaterParameter[]
   events      MaintenanceEvent[]
   deaths      DeathEvent[]
+  livestock   Livestock[]
 }
 
 model WaterParameter {
@@ -41,4 +42,15 @@ model DeathEvent {
   tankId      Int
   description String?
   createdAt   DateTime @default(now())
+}
+
+model Livestock {
+  id        Int      @id @default(autoincrement())
+  tank      Tank     @relation(fields: [tankId], references: [id])
+  tankId    Int
+  name      String
+  count     Int
+  createdAt DateTime @default(now())
+
+  @@unique([tankId, name])
 }
