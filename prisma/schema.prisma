@@ -8,23 +8,24 @@ generator client {
 }
 
 model Tank {
-  id    Int      @default(autoincrement()) @id @db.ObjectId
-  name  String   @unique
+  id         Int                @id @default(autoincrement())
+  name       String             @unique
   parameters WaterParameter[]
-  events MaintenanceEvent[]
+  events     MaintenanceEvent[]
+  deaths     DeathEvent[]
 }
 
 model WaterParameter {
-  id       Int      @default(autoincrement()) @id @db.ObjectId
-  tank     Tank     @relation(fields: [tankId], references: [id])
-  tankId   Int
-  ph       Float?
-  temperature    Float?
-  createdAt DateTime @default(now())
+  id          Int      @id @default(autoincrement())
+  tank        Tank     @relation(fields: [tankId], references: [id])
+  tankId      Int
+  ph          Float?
+  temperature Float?
+  createdAt   DateTime @default(now())
 }
 
 model MaintenanceEvent {
-  id          Int      @default(autoincrement()) @id @db.ObjectId
+  id          Int      @id @default(autoincrement())
   type        String
   tank        Tank     @relation(fields: [tankId], references: [id])
   tankId      Int
@@ -33,8 +34,8 @@ model MaintenanceEvent {
 }
 
 model DeathEvent {
-  id          Int      @default(autoincrement()) @id @db.ObjectId
-  tank        Tank     @relation(fields<｜begin▁of▁sentence｜>[tankId], references: [id])
+  id          Int      @id @default(autoincrement())
+  tank        Tank     @relation(fields: [tankId], references: [id])
   tankId      Int
   description String?
   createdAt   DateTime @default(now())

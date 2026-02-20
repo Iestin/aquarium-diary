@@ -1,3 +1,17 @@
-import { FC } from 'react';
-const Layout: FC = ({ children }) => <div className="flex min-h-screen flex-col">{children}</div>;
-export default Layout;
+import type { PropsWithChildren } from 'react';
+import './globals.css';
+
+export const metadata = {
+  title: 'Aquarium Diary',
+  description: 'Track your aquarium health and history',
+};
+
+export default function RootLayout({ children }: PropsWithChildren) {
+  return (
+    <html lang="en">
+      <body className="min-h-screen font-sans antialiased text-gray-900 bg-white">
+        {children}
+      </body>
+    </html>
+  );
+}
