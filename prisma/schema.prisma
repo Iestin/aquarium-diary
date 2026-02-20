@@ -8,11 +8,13 @@ generator client {
 }
 
 model Tank {
-  id         Int                @id @default(autoincrement())
-  name       String             @unique
-  parameters WaterParameter[]
-  events     MaintenanceEvent[]
-  deaths     DeathEvent[]
+  id          Int                @id @default(autoincrement())
+  name        String             @unique
+  description String?
+  waterType   String             @default("Fresh")
+  parameters  WaterParameter[]
+  events      MaintenanceEvent[]
+  deaths      DeathEvent[]
 }
 
 model WaterParameter {
