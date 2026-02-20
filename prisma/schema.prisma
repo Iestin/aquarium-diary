@@ -24,6 +24,17 @@ model WaterParameter {
   tankId      Int
   ph          Float?
   temperature Float?
+  ammonia     Float?
+  nitrite     Float?
+  nitrate     Float?
+  gh          Float?
+  kh          Float?
+  salinity    Float?
+  calcium     Float?
+  alkalinity  Float?
+  magnesium   Float?
+  comment     String?
+  loggedAt    DateTime?
   createdAt   DateTime @default(now())
 }
 
