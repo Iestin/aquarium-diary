@@ -1,38 +1,51 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
-import { prisma } from '../../../lib/db';
+import { prisma } from '@/lib/db';
 
-const querySchema = z.object({
-  tankId: z.string().optional(),
-  startDate: z.string().optional(),
-  endDate: z.string().optional(),
-});
-
-export async function GET(req: NextRequest) {
+export async function GET() {
   try {
-    const { searchParams } = req.nextUrl;
-    const parsed = querySchema.parse(Object.fromEntries(searchParams));
+    const tanks = await prisma.tank.findMany();
+    return NextResponse.json(tanks);
+  } catch (error) {
+    console.error('Error fetching tanks:', error);
+    return NextResponse.json(
+      { error: 'Failed to fetch tanks' },
+      { status: 500 }
+    );
+  }
+}
 
-    const events = await prisma.maintenanceEvent.findMany({
-      where: {
-        ...(parsed.tankId && { tankId: parseInt(parsed.tankId, 10) }),
-        ...(parsed.startDate || parsed.endDate
-          ? {
-              createdAt: {
-                ...(parsed.startDate && { gte: new Date(parsed.startDate) }),
-                ...(parsed.endDate && { lte: new Date(parsed.endDate) }),
-              },
-            }
-          : {}),
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json();
+    const { name, description, waterType } = body;
+
+    if (!name || !waterType) {
+      return NextResponse.json(
+        { error: 'Name and water type are required' },
+        { status: 400 }
+      );
+    }
+
+    const tank = await prisma.tank.create({
+      data: {
+        name,
+        description: description ?? null,
+        waterType,
       },
-      orderBy: { createdAt: 'desc' },
     });
 
-    return NextResponse.json(events);
-  } catch (error) {
-    if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: 'Invalid query parameters' }, { status: 400 });
+    return NextResponse.json(tank, { status: 201 });
+  } catch (error: any) {
+    console.error('Error creating tank:', error);
+    if (error.code === 'P2002') {
+      return NextResponse.json(
+        { error: 'Tank with this name already exists' },
+        { status: 409 }
+      );
     }
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return NextResponse.json(
+      { error: 'Failed to create tank' },
+      { status: 500 }
+    );
   }
 }
