@@ -1,0 +1,77 @@
+'use client';
+
+import React, { useState } from 'react';
+import { Livestock } from '@/types';
+
+export interface LivestockFormData {
+  name: string;
+  count: number;
+}
+
+interface LivestockFormProps {
+  initialValues?: Livestock;
+  onSubmit: (data: LivestockFormData) => void;
+  onCancel: () => void;
+}
+
+const LivestockForm: React.FC<LivestockFormProps> = ({ initialValues, onSubmit, onCancel }) => {
+  const [name, setName] = useState(initialValues?.name || '');
+  const [count, setCount] = useState(initialValues?.count ?? 1);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim() || count < 1) return;
+    onSubmit({ name, count });
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div>
+        <label htmlFor="livestock-name" className="block text-sm font-medium text-gray-700">
+          Name
+        </label>
+        <input
+          type="text"
+          id="livestock-name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+          required
+        />
+      </div>
+
+      <div>
+        <label htmlFor="livestock-count" className="block text-sm font-medium text-gray-700">
+          Count
+        </label>
+        <input
+          type="number"
+          id="livestock-count"
+          value={count}
+          onChange={(e) => setCount(parseInt(e.target.value, 10))}
+          min={1}
+          className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+          required
+        />
+      </div>
+
+      <div className="flex justify-end space-x-3">
+        <button
+          type="button"
+          onClick={onCancel}
+          className="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+        >
+          {initialValues ? 'Update' : 'Add'}
+        </button>
+      </div>
+    </form>
+  );
+};
+
+export default LivestockForm;
