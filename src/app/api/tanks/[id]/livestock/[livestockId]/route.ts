@@ -9,30 +9,27 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
     const { name, count } = body;
 
     if (isNaN(tankId) || isNaN(livestockId)) {
-      return NextResponse.json(
-        { error: 'Invalid tank or livestock ID' },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: 'Invalid tank or livestock ID' }, { status: 400 });
     }
 
-    const tank = await prisma.tank.findUnique({ where: { id: tankId } });
-    if (!tank) {
+    if (!name || typeof count !== 'number' || count < 1) {
+      return NextResponse.json({ error: 'Invalid name or count' }, { status: 400 });
+    }
+
+    const existingTank = await prisma.tank.findUnique({ where: { id: tankId } });
+    if (!existingTank) {
       return NextResponse.json({ error: 'Tank not found' }, { status: 404 });
     }
 
     const existingLivestock = await prisma.livestock.findUnique({
       where: { id: livestockId },
     });
-
-    if (!existingLivestock || existingLivestock.tankId !== tankId) {
-      return NextResponse.json({ error: 'Livestock not found in this tank' }, { status: 404 });
+    if (!existingLivestock) {
+      return NextResponse.json({ error: 'Livestock not found' }, { status: 404 });
     }
 
-    if (!name || typeof count !== 'number' || count < 1) {
-      return NextResponse.json(
-        { error: 'Invalid name or count' },
-        { status: 400 }
-      );
+    if (existingLivestock.tankId !== tankId) {
+      return NextResponse.json({ error: 'Livestock does not belong to this tank' }, { status: 400 });
     }
 
     const updatedLivestock = await prisma.livestock.update({
@@ -43,36 +40,33 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
     return NextResponse.json(updatedLivestock);
   } catch (error) {
     console.error('Error updating livestock:', error);
-    return NextResponse.json(
-      { error: 'Failed to update livestock' },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: 'Failed to update livestock' }, { status: 500 });
   }
 }
 
-export async function DELETE(request: NextRequest, { params }: { params: { id: string; livestockId: string } }) {
+export async function DELETE(_request: NextRequest, { params }: { params: { id: string; livestockId: string } }) {
   try {
     const tankId = parseInt(params.id);
     const livestockId = parseInt(params.livestockId);
 
     if (isNaN(tankId) || isNaN(livestockId)) {
-      return NextResponse.json(
-        { error: 'Invalid tank or livestock ID' },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: 'Invalid tank or livestock ID' }, { status: 400 });
     }
 
-    const tank = await prisma.tank.findUnique({ where: { id: tankId } });
-    if (!tank) {
+    const existingTank = await prisma.tank.findUnique({ where: { id: tankId } });
+    if (!existingTank) {
       return NextResponse.json({ error: 'Tank not found' }, { status: 404 });
     }
 
     const existingLivestock = await prisma.livestock.findUnique({
       where: { id: livestockId },
     });
+    if (!existingLivestock) {
+      return NextResponse.json({ error: 'Livestock not found' }, { status: 404 });
+    }
 
-    if (!existingLivestock || existingLivestock.tankId !== tankId) {
-      return NextResponse.json({ error: 'Livestock not found in this tank' }, { status: 404 });
+    if (existingLivestock.tankId !== tankId) {
+      return NextResponse.json({ error: 'Livestock does not belong to this tank' }, { status: 400 });
     }
 
     await prisma.livestock.delete({ where: { id: livestockId } });
@@ -80,9 +74,6 @@ export async function DELETE(request: NextRequest, { params }: { params: { id: s
     return NextResponse.json({ message: 'Livestock deleted successfully' });
   } catch (error) {
     console.error('Error deleting livestock:', error);
-    return NextResponse.json(
-      { error: 'Failed to delete livestock' },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: 'Failed to delete livestock' }, { status: 500 });
   }
 }
