@@ -8,34 +8,74 @@ generator client {
 }
 
 model Tank {
-  id    Int      @default(autoincrement()) @id @db.ObjectId
-  name  String   @unique
-  parameters WaterParameter[]
-  events MaintenanceEvent[]
+  id          Int                @id @default(autoincrement())
+  name        String             @unique
+  description String?
+  waterType   String             @default("Fresh")
+  parameters  WaterParameter[]
+  events      MaintenanceEvent[]
+  deaths      DeathEvent[]
+  livestock   Livestock[]
+  waterChanges WaterChange[]
 }
 
 model WaterParameter {
-  id       Int      @default(autoincrement()) @id @db.ObjectId
-  tank     Tank     @relation(fields: [tankId], references: [id])
-  tankId   Int
-  ph       Float?
-  temperature    Float?
-  createdAt DateTime @default(now())
+  id          Int      @id @default(autoincrement())
+  tank        Tank     @relation(fields: [tankId], references: [id])
+  tankId      Int
+  ph          Float?
+  temperature Float?
+  ammonia     Float?
+  nitrite     Float?
+  nitrate     Float?
+  gh          Float?
+  kh          Float?
+  salinity    Float?
+  calcium     Float?
+  alkalinity  Float?
+  magnesium   Float?
+  comment     String?
+  loggedAt    DateTime?
+  createdAt   DateTime @default(now())
 }
 
 model MaintenanceEvent {
-  id          Int      @default(autoincrement()) @id @db.ObjectId
+  id          Int      @id @default(autoincrement())
   type        String
   tank        Tank     @relation(fields: [tankId], references: [id])
   tankId      Int
   description String?
+  speciesName String?
+  count       Int      @default(1)
   createdAt   DateTime @default(now())
 }
 
 model DeathEvent {
-  id          Int      @default(autoincrement()) @id @db.ObjectId
-  tank        Tank     @relation(fields<｜begin▁of▁sentence｜>[tankId], references: [id])
+  id          Int      @id @default(autoincrement())
+  tank        Tank     @relation(fields: [tankId], references: [id])
   tankId      Int
   description String?
+  speciesName String?
+  count       Int      @default(1)
   createdAt   DateTime @default(now())
+}
+
+model Livestock {
+  id        Int      @id @default(autoincrement())
+  tank      Tank     @relation(fields: [tankId], references: [id])
+  tankId    Int
+  name      String
+  count     Int
+  createdAt DateTime @default(now())
+
+  @@unique([tankId, name])
+}
+
+model WaterChange {
+  id          Int       @id @default(autoincrement())
+  tank        Tank      @relation(fields: [tankId], references: [id])
+  tankId      Int
+  percentage  Float
+  dateTime    DateTime  @default(now())
+  comment     String?
 }

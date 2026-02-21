@@ -1,26 +1,51 @@
-import { NextApiRequest, NextApiResponse } from 'next';
-import { ZodSchema, ZodError } from 'zod';
-import { getMaintenanceEvents } from '../../../lib/db';
+import { NextRequest, NextResponse } from 'next/server';
+import { prisma } from '@/lib/db';
 
-const querySchema: ZodSchema = z.object({
-  tankId: z.string().optional(), // Add your validation schema for tankId here
-  startDate: z.string().optional(), // Add your validation schema for startDate here
-  endDate: z.string().optional(), // Add your validation schema for endDate here
-});
-
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export async function GET() {
   try {
-    const parsedQuery = querySchema.parse(req.query);
-    const events = await getMaintenanceEvents({
-      tankId: parsedQuery.tankId || undefined,
-      startDate: parsedQuery.startDate ? new Date(parsedQuery.startDate) : undefined,
-      endDate: parsedQuery.endDate ? new Date(parsedQuery.endDate) : undefined,
-    }); // Fetch maintenance events based on tankId and date range if provided
-    return res.status(200).json(events);
+    const tanks = await prisma.tank.findMany();
+    return NextResponse.json(tanks);
   } catch (error) {
-    if (error instanceof ZodError) {
-      return res.status(400).json({ error: 'Invalid request query' });
+    console.error('Error fetching tanks:', error);
+    return NextResponse.json(
+      { error: 'Failed to fetch tanks' },
+      { status: 500 }
+    );
+  }
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json();
+    const { name, description, waterType } = body;
+
+    if (!name || !waterType) {
+      return NextResponse.json(
+        { error: 'Name and water type are required' },
+        { status: 400 }
+      );
     }
-    return res.status(500).json({ error: 'Internal server error' });
+
+    const tank = await prisma.tank.create({
+      data: {
+        name,
+        description: description ?? null,
+        waterType,
+      },
+    });
+
+    return NextResponse.json(tank, { status: 201 });
+  } catch (error: any) {
+    console.error('Error creating tank:', error);
+    if (error.code === 'P2002') {
+      return NextResponse.json(
+        { error: 'Tank with this name already exists' },
+        { status: 409 }
+      );
+    }
+    return NextResponse.json(
+      { error: 'Failed to create tank' },
+      { status: 500 }
+    );
   }
 }
