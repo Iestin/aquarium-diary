@@ -1,4 +1,7 @@
 /** @type {import('next').NextConfig} */
-const config = {};
+const nextConfig = {
+  reactStrictMode: true,
+  swcMinify: true,
+};
 
-export default config;
+export default nextConfig;
