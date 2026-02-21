@@ -1,0 +1,8 @@
+platform :ios, '15.0'
+
+use_frameworks!
+
+target 'Runner' do
+  pod 'Capacitor', '~> 3.9'
+  pod 'CapacitorSQLite', '~> 6.0'
+end
