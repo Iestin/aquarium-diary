@@ -1,0 +1,42 @@
+/* Replace hover interactions with tap-friendly alternatives */
+.tooltip-container {
+  position: relative;
+  display: inline-block;
+}
+
+.tooltip-content {
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.3s;
+  position: absolute;
+  bottom: 125%;
+  left: 50%;
+  transform: translateX(-50%);
+  background-color: #333;
+  color: white;
+  padding: 8px 12px;
+  border-radius: 4px;
+  font-size: 14px;
+  z-index: 1000;
+  width: max-content;
+  max-width: 200px;
+}
+
+.tooltip-container:hover .tooltip-content,
+.tooltip-container:focus .tooltip-content {
+  visibility: visible;
+  opacity: 1;
+}
+
+/* For touch devices, we can add tap handlers */
+.tooltip-container.tappable {
+  cursor: pointer;
+}
+
+.tooltip-container.tappable .tooltip-content {
+  display: none;
+}
+
+.tooltip-container.tappable.active .tooltip-content {
+  display: block;
+}
