@@ -1,11 +1,15 @@
-# Aquarium Diary Mobile App
+# Aquarium Diary
 
-## Overview
+## Capacitor Setup
 
-This repository contains the source code for the Aquarium Diary mobile app, built using Capacitor to target both Android and iOS platforms.
+This project uses Capacitor to wrap the Next.js application for Android and iOS platforms.
 
-## Development Environment Setup
+### Prerequisites
 
-To get started with development:
+- Node.js
+- Android Studio (for Android development)
+- Xcode (for iOS development)
 
-1. **Clone the Repository:**
+### Setup Steps
+
+1. Install Capacitor dependencies:
