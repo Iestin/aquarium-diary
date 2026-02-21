@@ -1,0 +1,10 @@
+{
+  "expo": {
+    "name": "Aquarium Diary",
+    "slug": "aquarium-diary",
+    "version": "1.0.0",
+    "assetBundlePatterns": [
+      "**/*"
+    ]
+  }
+}
