@@ -1,0 +1,38 @@
+--- a/.github/workflows/android.yml
++++ b/.github/workflows/android.yml
+@@ -1,10 +1,15 @@
+ name: Android CI
+ 
+ on:
+-  push:
+-    branches: [ main ]
++  push:
++    branches: [ main ]
++  pull_request:
++    branches: [ main ]
+ 
+ jobs:
+   build:
+     runs-on: ubuntu-latest
+ 
+     steps:
+-    - uses: actions/checkout@v2
++    - uses: actions/checkout@v3
++
++    - name: Setup Java
++      uses: actions/setup-java@v3
++      with:
++        java-version: '17'
++        distribution: 'temurin'
++
++    - name: Make gradlew executable
++      run: chmod +x ./gradlew
++
++    - name: Build with Gradle
++      run: ./gradlew assembleDebug
++
++    - name: Debug Info
++      run: |
++        ls -la
++        echo "Java version:"
++        java -version
