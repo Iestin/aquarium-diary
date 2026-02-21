@@ -5,6 +5,12 @@
     "version": "1.0.0",
     "assetBundlePatterns": [
       "**/*"
+    ],
+    "plugins": [
+      ["@capacitor-community/sqlite", {
+        "androidDatabaseLocation": "default",
+        "iosDatabaseLocation": "Library"
+      }]
     ]
   }
 }
