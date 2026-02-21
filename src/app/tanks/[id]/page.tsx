@@ -3,13 +3,15 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import { Tank, Livestock, WaterParameter, DeathEvent } from '@/types';
+import { Tank, Livestock, WaterParameter, DeathEvent, WaterChange } from '@/types';
 import LivestockForm, { LivestockFormData } from '@/components/LivestockForm';
 import LivestockList from '@/components/LivestockList';
 import WaterParameterForm, { WaterParameterFormData } from '@/components/WaterParameterForm';
 import WaterParameterList from '@/components/WaterParameterList';
 import DeathLogForm from '@/components/DeathLogForm';
 import DeathLogList from '@/components/DeathLogList';
+import WaterChangeForm from '@/components/WaterChangeForm';
+import WaterChangeList from '@/components/WaterChangeList';
 
 const WATER_TYPE_COLORS: Record<string, string> = {
   Fresh: 'bg-green-100 text-green-800',
@@ -25,11 +27,13 @@ export default function TankDetailPage() {
   const [livestock, setLivestock] = useState<Livestock[]>([]);
   const [waterParameters, setWaterParameters] = useState<WaterParameter[]>([]);
   const [deathEvents, setDeathEvents] = useState<DeathEvent[]>([]);
+  const [waterChanges, setWaterChanges] = useState<WaterChange[]>([]);
 
   const [showLivestockForm, setShowLivestockForm] = useState(false);
   const [editingItem, setEditingItem] = useState<Livestock | null>(null);
   const [showWaterParameterForm, setShowWaterParameterForm] = useState(false);
   const [showDeathLogForm, setShowDeathLogForm] = useState(false);
+  const [showWaterChangeForm, setShowWaterChangeForm] = useState(false);
 
   useEffect(() => {
     fetchTankDetails();
@@ -58,6 +62,12 @@ export default function TankDetailPage() {
         if (deathEventResponse.ok) {
           const deathEventData = await deathEventResponse.json();
           setDeathEvents(deathEventData);
+        }
+
+        const waterChangeResponse = await fetch(`/api/tanks/${tankId}/water-changes`);
+        if (waterChangeResponse.ok) {
+          const waterChangeData = await waterChangeResponse.json();
+          setWaterChanges(waterChangeData);
         }
       }
     } catch (error) {
@@ -149,13 +159,28 @@ export default function TankDetailPage() {
     }
   };
 
+  const handleWaterChangeFormSubmit = async (formData: { percentage: string; dateTime: string; comment?: string }) => {
+    try {
+      const response = await fetch(`/api/tanks/${tankId}/water-changes`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData),
+      });
+      if (response.ok) {
+        setShowWaterChangeForm(false);
+        fetchTankDetails();
+      }
+    } catch (error) {
+      console.error('Error logging water change:', error);
+    }
+  };
+
   return (
     <div className="container mx-auto px-4">
       {tank && (
         <div>
           <h1 className={`text-3xl font-bold ${WATER_TYPE_COLORS[tank.waterType]}`}>{tank.name}</h1>
           <p>Water Type: {tank.waterType}</p>
-
 
           <button
             onClick={() => { setEditingItem(null); setShowLivestockForm(!showLivestockForm); }}
@@ -203,6 +228,22 @@ export default function TankDetailPage() {
 
           <h2 className="mt-8 text-xl font-bold">Death Log</h2>
           <DeathLogList events={deathEvents} />
+
+          <button
+            onClick={() => setShowWaterChangeForm(!showWaterChangeForm)}
+            className="mt-4 px-4 py-2 bg-blue-500 text-white rounded"
+          >
+            {showWaterChangeForm ? 'Cancel' : 'Log Water Change'}
+          </button>
+          {showWaterChangeForm && (
+            <WaterChangeForm
+              onSubmit={handleWaterChangeFormSubmit}
+              onCancel={() => setShowWaterChangeForm(false)}
+            />
+          )}
+
+          <h2 className="mt-8 text-xl font-bold">Water Changes</h2>
+          <WaterChangeList entries={waterChanges} />
         </div>
       )}
     </div>
