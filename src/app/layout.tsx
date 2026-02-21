@@ -1,15 +1,16 @@
-import type { PropsWithChildren } from 'react';
-import './globals.css';
+import React from 'react';
 
-export const metadata = {
-  title: 'Aquarium Diary',
-  description: 'Track your aquarium health and history',
-};
-
-export default function RootLayout({ children }: PropsWithChildren) {
+export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <body className="min-h-screen font-sans antialiased text-gray-900 bg-white">
+    <html>
+      <head>
+        <link rel="manifest" href="/manifest.json" />
+        <meta name="theme-color" content="#000000" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+      </head>
+      <body>
         {children}
       </body>
     </html>
