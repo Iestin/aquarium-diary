@@ -1,45 +1,69 @@
-import React, { useState, useEffect } from 'react';
-import FilterCleaningForm from './components/FilterCleaningForm';
-import FilterCleaningHistory from './components/FilterCleaningHistory';
+import React from 'react';
+import WaterParameterChart from './components/WaterParameterChart';
 
-// Mock data for demonstration
-const mockTanks = [
-  { id: 1, name: 'Tank A' },
-  { id: 2, name: 'Tank B' },
-  { id: 3, name: 'Tank C' },
+// Sample data structure for testing
+const sampleData = [
+  {
+    tankId: 'tank-1',
+    parameters: [
+      {
+        timestamp: '2023-01-01T00:00:00Z',
+        temperature: 22.5,
+        ph: 7.2,
+        dissolvedOxygen: 6.8,
+        turbidity: 1.2
+      },
+      {
+        timestamp: '2023-01-02T00:00:00Z',
+        temperature: 23.1,
+        ph: 7.1,
+        dissolvedOxygen: 6.5,
+        turbidity: 1.0
+      },
+      {
+        timestamp: '2023-01-03T00:00:00Z',
+        temperature: 22.8,
+        ph: 7.3,
+        dissolvedOxygen: 6.9,
+        turbidity: 1.1
+      }
+    ]
+  },
+  {
+    tankId: 'tank-2',
+    parameters: [
+      {
+        timestamp: '2023-01-01T00:00:00Z',
+        temperature: 24.0,
+        ph: 7.0,
+        dissolvedOxygen: 6.2,
+        turbidity: 1.5
+      },
+      {
+        timestamp: '2023-01-02T00:00:00Z',
+        temperature: 23.5,
+        ph: 7.1,
+        dissolvedOxygen: 6.4,
+        turbidity: 1.3
+      },
+      {
+        timestamp: '2023-01-03T00:00:00Z',
+        temperature: 23.8,
+        ph: 7.2,
+        dissolvedOxygen: 6.6,
+        turbidity: 1.4
+      }
+    ]
+  }
 ];
 
-const mockHistory = [
-  { id: 1, tankId: 1, dateTime: '2023-05-15T10:30:00', comment: 'Regular cleaning' },
-  { id: 2, tankId: 1, dateTime: '2023-06-20T14:15:00', comment: 'Deep cleaning' },
-  { id: 3, tankId: 2, dateTime: '2023-07-10T09:00:00', comment: 'Filter replacement' },
-];
-
-const App: React.FC = () => {
-  const [tanks] = useState(mockTanks);
-  const [history, setHistory] = useState(mockHistory);
-
-  const handleLogCleaning = (data: { tankId: number; dateTime: string; comment?: string }) => {
-    const newEntry = {
-      id: history.length + 1,
-      tankId: data.tankId,
-      dateTime: data.dateTime,
-      comment: data.comment,
-    };
-    setHistory([...history, newEntry]);
-  };
-
-  const getHistoryForTank = (tankId: number) => {
-    return Promise.resolve(history.filter(entry => entry.tankId === tankId));
-  };
-
+function App() {
   return (
     <div className="App">
-      <h1>Filter Cleaning Log</h1>
-      <FilterCleaningForm tanks={tanks} onSubmit={handleLogCleaning} />
-      <FilterCleaningHistory tanks={tanks} getHistory={getHistoryForTank} />
+      <h1>Water Parameter Monitoring</h1>
+      <WaterParameterChart data={sampleData} />
     </div>
   );
-};
+}
 
 export default App;
