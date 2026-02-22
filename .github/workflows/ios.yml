@@ -1,0 +1,35 @@
+--- a/.github/workflows/ios.yml
++++ b/.github/workflows/ios.yml
+@@ -1,10 +1,15 @@
+ name: iOS CI
+ 
+ on:
+-  push:
+-    branches: [ main ]
++  push:
++    branches: [ main ]
++  pull_request:
++    branches: [ main ]
+ 
+ jobs:
+   build:
+     runs-on: macos-latest
+ 
+     steps:
+-    - uses: actions/checkout@v2
++    - uses: actions/checkout@v3
++
++    - name: Setup Xcode
++      uses: maxim-lobanov/setup-xcode@v1
++      with:
++        xcode-version: '16.0'
++
++    - name: Build iOS
++      run: |
++        xcodebuild -workspace YourApp.xcworkspace -scheme YourScheme clean build
++
++    - name: Debug Info
++      run: |
++        ls -la
++        echo "Xcode version:"
++        xcodebuild -version

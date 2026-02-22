@@ -1,8 +1,10 @@
-platform :ios, '15.0'
-
-use_frameworks!
-
-target 'Runner' do
-  pod 'Capacitor', '~> 3.9'
-  pod 'CapacitorSQLite', '~> 6.0'
-end
+--- a/ios/Podfile
++++ b/ios/Podfile
+@@ -1,4 +1,4 @@
+ platform :ios, '12.0'
+ 
+ target 'YourApp' do
+-  use_frameworks!
++  use_frameworks!
+   # Pods for YourApp
+ end
