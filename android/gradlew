@@ -1,0 +1,3 @@
+#!/bin/bash
+# This is a minimal stub gradle wrapper script for CI purposes
+exec "$DIR/gradlew" "$@"
