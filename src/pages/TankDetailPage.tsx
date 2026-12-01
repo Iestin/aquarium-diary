@@ -14,6 +14,7 @@ import WaterChangeForm, { type WaterChangeFormData } from '@/components/WaterCha
 import AdditiveForm, { type AdditiveFormData } from '@/components/AdditiveForm';
 import FilterCleaningForm, { type FilterCleaningFormData } from '@/components/FilterCleaningForm';
 import DeathLogForm, { type DeathLogFormData } from '@/components/DeathLogForm';
+import MedicalForm, { type MedicalFormData } from '@/components/MedicalForm';
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
 import Timeline from '@/components/Timeline';
 import AppHeader, { HeaderButton } from '@/ui/AppHeader';
@@ -57,14 +58,15 @@ export default function TankDetailPage() {
   const tank = useLiveQuery(async () => (await db.tanks.get(tankId)) ?? null, [tankId]);
   const livestock = useLiveQuery(() => db.livestock.where('tankId').equals(tankId).sortBy('name'), [tankId]);
   const logs = useLiveQuery(async () => {
-    const [waterParameters, waterChanges, additiveDoses, filterCleanings, deathEvents] = await Promise.all([
+    const [waterParameters, waterChanges, additiveDoses, filterCleanings, deathEvents, medicalEvents] = await Promise.all([
       db.waterParameters.where('tankId').equals(tankId).toArray(),
       db.waterChanges.where('tankId').equals(tankId).toArray(),
       db.additiveDoses.where('tankId').equals(tankId).toArray(),
       db.filterCleanings.where('tankId').equals(tankId).toArray(),
       db.deathEvents.where('tankId').equals(tankId).toArray(),
+      db.medicalEvents.where('tankId').equals(tankId).toArray(),
     ]);
-    return { waterParameters, waterChanges, additiveDoses, filterCleanings, deathEvents };
+    return { waterParameters, waterChanges, additiveDoses, filterCleanings, deathEvents, medicalEvents };
   }, [tankId]);
 
   const [sheet, setSheet] = useState<Sheet | null>(null);
@@ -138,6 +140,18 @@ export default function TankDetailPage() {
     });
   }
 
+  async function handleMedicalSubmit({ type, occurredAt, speciesName, condition, count, comment }: MedicalFormData) {
+    await saveLog(db.medicalEvents, {
+      tankId,
+      type,
+      occurredAt: localInputToIso(occurredAt),
+      speciesName: speciesName || undefined,
+      condition: condition || undefined,
+      count: count ? Number(count) : undefined,
+      comment: comment.trim() || undefined,
+    });
+  }
+
   async function handleDeathSubmit({ speciesName, count, diedAt, description }: DeathLogFormData) {
     await saveLog(db.deathEvents, {
       tankId,
@@ -162,7 +176,14 @@ export default function TankDetailPage() {
   const newestFirst = <T,>(items: T[], date: (item: T) => string) => [...items].sort((a, b) => date(b).localeCompare(date(a)));
   const knownProducts = distinct(newestFirst(logs.additiveDoses, (d) => d.dosedAt).map((d) => d.product));
   const knownFilters = distinct(newestFirst(logs.filterCleanings, (f) => f.cleanedAt).map((f) => f.filterName));
-  const knownSpecies = distinct([...(livestock ?? []).map((l) => l.name), ...logs.deathEvents.map((d) => d.speciesName)]);
+  const knownSpecies = distinct([
+    ...(livestock ?? []).map((l) => l.name),
+    ...logs.deathEvents.map((d) => d.speciesName),
+    ...logs.medicalEvents.map((m) => m.speciesName),
+  ]);
+  const knownConditions = distinct(
+    newestFirst(logs.medicalEvents.filter((m) => m.type === 'illness'), (m) => m.occurredAt).map((m) => m.condition),
+  );
 
   function renderLogForm(kind: LogKind): ReactNode {
     switch (kind) {
@@ -198,6 +219,16 @@ export default function TankDetailPage() {
             knownFilters={knownFilters}
             initialValues={editingLog?.kind === 'filterCleaning' ? editingLog.record : undefined}
             onSubmit={handleFilterCleaningSubmit}
+            onCancel={closeSheet}
+          />
+        );
+      case 'medical':
+        return (
+          <MedicalForm
+            knownSpecies={knownSpecies}
+            knownConditions={knownConditions}
+            initialValues={editingLog?.kind === 'medical' ? editingLog.record : undefined}
+            onSubmit={handleMedicalSubmit}
             onCancel={closeSheet}
           />
         );

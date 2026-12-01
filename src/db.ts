@@ -4,6 +4,7 @@ import {
   type AdditiveDose,
   type DeathEvent,
   type FilterCleaning,
+  type MedicalEvent,
   type Livestock,
   type Tank,
   type WaterChange,
@@ -18,6 +19,7 @@ class AquariumDatabase extends Dexie {
   waterChanges!: Table<WaterChange, number>;
   additiveDoses!: Table<AdditiveDose, number>;
   filterCleanings!: Table<FilterCleaning, number>;
+  medicalEvents!: Table<MedicalEvent, number>;
 
   constructor() {
     super('aquarium-diary');
@@ -40,6 +42,9 @@ class AquariumDatabase extends Dexie {
       waterParameters: '++id, tankId, loggedAt, [tankId+loggedAt]',
       waterChanges: '++id, tankId, dateTime, [tankId+dateTime]',
     });
+    this.version(4).stores({
+      medicalEvents: '++id, tankId, occurredAt',
+    });
   }
 }
 
@@ -52,6 +57,7 @@ const TANK_CHILD_TABLES = [
   db.waterChanges,
   db.additiveDoses,
   db.filterCleanings,
+  db.medicalEvents,
 ];
 
 /** A date as a `datetime-local` input value in local time, e.g. "2026-12-01T09:30". */
@@ -116,9 +122,9 @@ export function parseWaterParameterFields(
 
 // ---- Backup -------------------------------------------------------------
 
-const BACKUP_FORMAT_VERSION = 2;
+const BACKUP_FORMAT_VERSION = 3;
 /** Older backups simply lack the tables added since; they import as empty. */
-const READABLE_BACKUP_VERSIONS = [1, 2];
+const READABLE_BACKUP_VERSIONS = [1, 2, 3];
 
 export interface Backup {
   format: 'aquarium-diary';
@@ -131,6 +137,7 @@ export interface Backup {
   waterChanges: WaterChange[];
   additiveDoses: AdditiveDose[];
   filterCleanings: FilterCleaning[];
+  medicalEvents: MedicalEvent[];
 }
 
 export async function exportBackup(): Promise<Backup> {
@@ -145,6 +152,7 @@ export async function exportBackup(): Promise<Backup> {
     waterChanges: await db.waterChanges.toArray(),
     additiveDoses: await db.additiveDoses.toArray(),
     filterCleanings: await db.filterCleanings.toArray(),
+    medicalEvents: await db.medicalEvents.toArray(),
   }));
 }
 
@@ -163,6 +171,7 @@ export async function importBackup(data: unknown): Promise<void> {
     await db.waterChanges.bulkAdd(backup.waterChanges ?? []);
     await db.additiveDoses.bulkAdd(backup.additiveDoses ?? []);
     await db.filterCleanings.bulkAdd(backup.filterCleanings ?? []);
+    await db.medicalEvents.bulkAdd(backup.medicalEvents ?? []);
   });
 }
 

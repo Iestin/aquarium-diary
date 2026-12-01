@@ -66,3 +66,19 @@ export interface FilterCleaning {
   filterName?: string;
   comment?: string;
 }
+
+export const MEDICAL_TYPES = ['illness', 'injury', 'recovered', 'pregnant', 'birth', 'eggs', 'molt', 'other'] as const;
+export type MedicalType = (typeof MEDICAL_TYPES)[number];
+
+export interface MedicalEvent {
+  id?: number;
+  tankId: number;
+  type: MedicalType;
+  occurredAt: string;
+  speciesName?: string;
+  /** Illness name, what the injury was, or what "other" was. */
+  condition?: string;
+  /** Fish affected (illness), babies born (birth) or eggs laid (eggs). */
+  count?: number;
+  comment?: string;
+}
