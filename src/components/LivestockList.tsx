@@ -1,49 +1,33 @@
-import { Livestock } from '@/types';
+import type { Livestock } from '@/types';
 
 interface LivestockListProps {
   livestock: Livestock[];
+  /** Called when a row is tapped; editing (and removing) happens in the parent's sheet. */
   onEdit: (item: Livestock) => void;
-  onRemove: (item: Livestock) => void;
 }
 
-export default function LivestockList({ livestock, onEdit, onRemove }: LivestockListProps) {
+export default function LivestockList({ livestock, onEdit }: LivestockListProps) {
   if (livestock.length === 0) {
-    return (
-      <p className="text-ink-muted text-center py-8">
-        No livestock yet. Add your first entry above.
-      </p>
-    );
+    return <p className="py-12 text-center text-ink-muted">No livestock yet. Tap Add to record what lives here.</p>;
   }
 
+  const total = livestock.reduce((sum, item) => sum + item.count, 0);
+
   return (
-    <ul className="space-y-3">
-      {livestock.map((item) => (
-        <li
-          key={item.id}
-          className="flex items-center justify-between rounded-lg border border-line bg-surface p-4 shadow-sm"
-        >
-          <div className="flex items-center gap-2">
-            <span className="font-medium text-ink">{item.name}</span>
-            <span className="inline-block rounded-full px-2 py-0.5 text-xs font-semibold bg-blue-100 dark:bg-blue-900/60 text-blue-800 dark:text-blue-200">
-              {item.count}
-            </span>
-          </div>
-          <div className="ml-4 flex shrink-0 gap-2">
-            <button
-              onClick={() => onEdit(item)}
-              className="rounded-md border border-line-strong px-3 py-1.5 text-sm font-medium text-ink-soft hover:bg-surface-muted focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2"
-            >
-              Edit
+    <>
+      <p className="mb-3 text-xs font-medium uppercase tracking-wide text-ink-muted">
+        {livestock.length} species · {total} total
+      </p>
+      <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-sm">
+        {livestock.map((item) => (
+          <li key={item.id}>
+            <button onClick={() => onEdit(item)} className="flex w-full items-center gap-3 px-4 py-3.5 text-left active:bg-surface-muted">
+              <span className="min-w-0 flex-1 truncate font-medium text-ink">{item.name}</span>
+              <span className="rounded-full bg-surface-muted px-2.5 py-0.5 text-sm font-semibold tabular-nums text-ink">{item.count}</span>
             </button>
-            <button
-              onClick={() => onRemove(item)}
-              className="rounded-md border border-red-300 dark:border-red-800 px-3 py-1.5 text-sm font-medium text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/60 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
-            >
-              Remove
-            </button>
-          </div>
-        </li>
-      ))}
-    </ul>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }

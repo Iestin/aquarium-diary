@@ -35,6 +35,11 @@ class AquariumDatabase extends Dexie {
       additiveDoses: '++id, tankId, dosedAt',
       filterCleanings: '++id, tankId, cleanedAt',
     });
+    // Version 3 adds [tankId+date] indexes so "latest entry for a tank" is a direct lookup.
+    this.version(3).stores({
+      waterParameters: '++id, tankId, loggedAt, [tankId+loggedAt]',
+      waterChanges: '++id, tankId, dateTime, [tankId+dateTime]',
+    });
   }
 }
 
@@ -160,3 +165,25 @@ export async function importBackup(data: unknown): Promise<void> {
     await db.filterCleanings.bulkAdd(backup.filterCleanings ?? []);
   });
 }
+
+// ---- Summaries -----------------------------------------------------------
+
+export interface TankSummary {
+  latestTest?: WaterParameter;
+  latestWaterChange?: WaterChange;
+}
+
+/** Latest water test and water change for each tank, keyed by tank id. */
+export async function getTankSummaries(tankIds: number[]): Promise<Map<number, TankSummary>> {
+  const summaries = await Promise.all(
+    tankIds.map(async (tankId) => {
+      const [latestTest, latestWaterChange] = await Promise.all([
+        db.waterParameters.where('[tankId+loggedAt]').between([tankId, Dexie.minKey], [tankId, Dexie.maxKey]).last(),
+        db.waterChanges.where('[tankId+dateTime]').between([tankId, Dexie.minKey], [tankId, Dexie.maxKey]).last(),
+      ]);
+      return [tankId, { latestTest, latestWaterChange }] as const;
+    }),
+  );
+  return new Map(summaries);
+}
+

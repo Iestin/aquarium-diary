@@ -6,10 +6,12 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "icons": "node scripts/render-icons.cjs && capacitor-assets generate --android --iconBackgroundColor '#0e7490' --iconBackgroundColorDark '#0e7490' --splashBackgroundColor '#0e7490' --splashBackgroundColorDark '#030712'"
   },
   "dependencies": {
     "@capacitor/android": "~8.4",
+    "@capacitor/app": "^8.1.2",
     "@capacitor/core": "~8.4",
     "@capacitor/filesystem": "^8.1.6",
     "@capacitor/share": "^8.0.3",
@@ -22,6 +24,7 @@
     "recharts": "^2.15.4"
   },
   "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
     "@capacitor/cli": "~8.4",
     "@types/node": "^20.19.43",
     "@types/react": "^18.3.12",

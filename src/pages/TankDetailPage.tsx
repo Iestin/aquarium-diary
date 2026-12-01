@@ -1,10 +1,12 @@
 import { lazy, Suspense, useState, type ReactNode } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { Table } from 'dexie';
 import type { Livestock } from '@/types';
-import { db, DuplicateNameError, localInputToIso, parseWaterParameterFields, saveLivestock } from '@/db';
-import { buildTimeline, LOG_KIND_INFO, type LogKind, type LogRecord } from '@/timeline';
+import { db, deleteTank, DuplicateNameError, localInputToIso, parseWaterParameterFields, saveLivestock, saveTank } from '@/db';
+import { buildTimeline, deleteLog, LOG_KINDS, LOG_KIND_INFO, type LogKind, type LogRecord } from '@/timeline';
+import { WATER_TYPE_BADGE } from '@/tankStyles';
+import TankForm, { type TankFormData } from '@/components/TankForm';
 import LivestockForm, { type LivestockFormData } from '@/components/LivestockForm';
 import LivestockList from '@/components/LivestockList';
 import WaterParameterForm, { type WaterParameterFormData } from '@/components/WaterParameterForm';
@@ -12,16 +14,18 @@ import WaterChangeForm, { type WaterChangeFormData } from '@/components/WaterCha
 import AdditiveForm, { type AdditiveFormData } from '@/components/AdditiveForm';
 import FilterCleaningForm, { type FilterCleaningFormData } from '@/components/FilterCleaningForm';
 import DeathLogForm, { type DeathLogFormData } from '@/components/DeathLogForm';
+import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
 import Timeline from '@/components/Timeline';
+import AppHeader, { HeaderButton } from '@/ui/AppHeader';
+import BottomSheet from '@/ui/BottomSheet';
+import Fab from '@/ui/Fab';
+import { ChevronRightIcon, PencilIcon } from '@/ui/icons';
 
 // The chart library is most of the bundle, so it's only loaded when Graphs is opened.
 const ParameterChart = lazy(() => import('@/components/ParameterChart'));
 
-const WATER_TYPE_COLORS: Record<string, string> = {
-  Fresh: 'bg-green-100 dark:bg-green-900/60 text-green-800 dark:text-green-200',
-  Brackish: 'bg-yellow-100 dark:bg-yellow-900/60 text-yellow-800 dark:text-yellow-200',
-  Salt: 'bg-blue-100 dark:bg-blue-900/60 text-blue-800 dark:text-blue-200',
-};
+const dangerButtonClass =
+  'mt-6 w-full rounded-md border border-red-300 py-2.5 text-sm font-medium text-red-700 hover:bg-red-50 dark:border-red-800 dark:text-red-300 dark:hover:bg-red-950/60';
 
 const TABS = [
   { id: 'log', label: 'Log' },
@@ -30,13 +34,21 @@ const TABS = [
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
 
-/** Distinct non-empty values, most recently used first. */
-function recentDistinct(values: (string | undefined)[]): string[] {
+/** Which bottom sheet is open, and what it's editing (if anything). */
+type Sheet =
+  | { type: 'pickLog' }
+  | { type: 'log'; kind: LogKind; editing?: LogRecord }
+  | { type: 'livestock'; editing?: Livestock }
+  | { type: 'tank' };
+
+/** Distinct non-empty values, in the order given. */
+function distinct(values: (string | undefined)[]): string[] {
   return [...new Set(values.filter((v): v is string => !!v))];
 }
 
 export default function TankDetailPage() {
   const tankId = Number(useParams().id);
+  const navigate = useNavigate();
   // The tab lives in the URL (#/tanks/3?tab=graphs) so Back and reload keep it.
   const [searchParams, setSearchParams] = useSearchParams();
   const tab: TabId = TABS.some((t) => t.id === searchParams.get('tab')) ? (searchParams.get('tab') as TabId) : 'log';
@@ -55,38 +67,49 @@ export default function TankDetailPage() {
     return { waterParameters, waterChanges, additiveDoses, filterCleanings, deathEvents };
   }, [tankId]);
 
-  const [openForm, setOpenForm] = useState<LogKind | 'livestock' | null>(null);
-  const [editingLivestock, setEditingLivestock] = useState<Livestock | null>(null);
-  const [editingLog, setEditingLog] = useState<LogRecord | null>(null);
+  const [sheet, setSheet] = useState<Sheet | null>(null);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  function closeForm() {
-    setOpenForm(null);
-    setEditingLivestock(null);
-    setEditingLog(null);
-  }
-
-  function startEditing(log: LogRecord) {
-    setEditingLog(log);
-    setOpenForm(log.kind);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
+  const closeSheet = () => setSheet(null);
+  const editingLog = sheet?.type === 'log' ? sheet.editing : undefined;
 
   /** Adds a new log, or replaces the one being edited (replacing also drops fields that were cleared). */
   async function saveLog<T extends { id?: number }>(table: Table<T, number>, record: T) {
     const id = editingLog?.record.id;
     if (id !== undefined) await table.put({ ...record, id });
     else await table.add(record);
-    closeForm();
+    closeSheet();
+  }
+
+  async function handleTankSubmit(formData: TankFormData) {
+    try {
+      await saveTank(formData, tankId);
+      closeSheet();
+    } catch (err) {
+      setError(err instanceof DuplicateNameError ? `A tank called "${formData.name}" already exists.` : 'Failed to save tank.');
+      closeSheet();
+    }
+  }
+
+  async function handleDeleteTank() {
+    await deleteTank(tankId);
+    navigate('/', { replace: true });
   }
 
   async function handleLivestockSubmit(formData: LivestockFormData) {
     try {
-      await saveLivestock(tankId, formData, editingLivestock?.id);
-      closeForm();
+      await saveLivestock(tankId, formData, sheet?.type === 'livestock' ? sheet.editing?.id : undefined);
+      closeSheet();
     } catch (err) {
       setError(err instanceof DuplicateNameError ? `"${formData.name}" is already in this tank. Edit its count instead.` : 'Failed to save livestock.');
+      closeSheet();
     }
+  }
+
+  async function handleLivestockRemove(item: Livestock) {
+    if (item.id === undefined || !confirm(`Remove ${item.name} from this tank?`)) return;
+    await db.livestock.delete(item.id);
+    closeSheet();
   }
 
   async function handleWaterParameterSubmit({ loggedAt, comment, ...fields }: WaterParameterFormData) {
@@ -136,157 +159,204 @@ export default function TankDetailPage() {
   }
 
   const timeline = buildTimeline(logs);
-  const knownProducts = recentDistinct(
-    [...logs.additiveDoses].sort((a, b) => b.dosedAt.localeCompare(a.dosedAt)).map((d) => d.product),
-  );
-  const knownFilters = recentDistinct(
-    [...logs.filterCleanings].sort((a, b) => b.cleanedAt.localeCompare(a.cleanedAt)).map((f) => f.filterName),
-  );
-  const knownSpecies = recentDistinct([...(livestock ?? []).map((l) => l.name), ...logs.deathEvents.map((d) => d.speciesName)]);
-  // Remount the form when switching between "new" and a specific entry, so its fields reset.
-  const formKey = editingLog?.record.id ?? 'new';
+  const newestFirst = <T,>(items: T[], date: (item: T) => string) => [...items].sort((a, b) => date(b).localeCompare(date(a)));
+  const knownProducts = distinct(newestFirst(logs.additiveDoses, (d) => d.dosedAt).map((d) => d.product));
+  const knownFilters = distinct(newestFirst(logs.filterCleanings, (f) => f.cleanedAt).map((f) => f.filterName));
+  const knownSpecies = distinct([...(livestock ?? []).map((l) => l.name), ...logs.deathEvents.map((d) => d.speciesName)]);
 
-  const logForms: Record<LogKind, ReactNode> = {
-    waterTest: (
-      <WaterParameterForm
-        key={formKey}
-        waterType={tank.waterType}
-        initialValues={editingLog?.kind === 'waterTest' ? editingLog.record : undefined}
-        onSubmit={handleWaterParameterSubmit}
-        onCancel={closeForm}
-      />
-    ),
-    waterChange: (
-      <WaterChangeForm
-        key={formKey}
-        initialValues={editingLog?.kind === 'waterChange' ? editingLog.record : undefined}
-        onSubmit={handleWaterChangeSubmit}
-        onCancel={closeForm}
-      />
-    ),
-    dose: (
-      <AdditiveForm
-        key={formKey}
-        knownProducts={knownProducts}
-        initialValues={editingLog?.kind === 'dose' ? editingLog.record : undefined}
-        onSubmit={handleAdditiveSubmit}
-        onCancel={closeForm}
-      />
-    ),
-    filterCleaning: (
-      <FilterCleaningForm
-        key={formKey}
-        knownFilters={knownFilters}
-        initialValues={editingLog?.kind === 'filterCleaning' ? editingLog.record : undefined}
-        onSubmit={handleFilterCleaningSubmit}
-        onCancel={closeForm}
-      />
-    ),
-    death: (
-      <DeathLogForm
-        key={formKey}
-        knownSpecies={knownSpecies}
-        initialValues={editingLog?.kind === 'death' ? editingLog.record : undefined}
-        onSubmit={handleDeathSubmit}
-        onCancel={closeForm}
-      />
-    ),
-  };
+  function renderLogForm(kind: LogKind): ReactNode {
+    switch (kind) {
+      case 'waterTest':
+        return (
+          <WaterParameterForm
+            waterType={tank!.waterType}
+            initialValues={editingLog?.kind === 'waterTest' ? editingLog.record : undefined}
+            onSubmit={handleWaterParameterSubmit}
+            onCancel={closeSheet}
+          />
+        );
+      case 'waterChange':
+        return (
+          <WaterChangeForm
+            initialValues={editingLog?.kind === 'waterChange' ? editingLog.record : undefined}
+            onSubmit={handleWaterChangeSubmit}
+            onCancel={closeSheet}
+          />
+        );
+      case 'dose':
+        return (
+          <AdditiveForm
+            knownProducts={knownProducts}
+            initialValues={editingLog?.kind === 'dose' ? editingLog.record : undefined}
+            onSubmit={handleAdditiveSubmit}
+            onCancel={closeSheet}
+          />
+        );
+      case 'filterCleaning':
+        return (
+          <FilterCleaningForm
+            knownFilters={knownFilters}
+            initialValues={editingLog?.kind === 'filterCleaning' ? editingLog.record : undefined}
+            onSubmit={handleFilterCleaningSubmit}
+            onCancel={closeSheet}
+          />
+        );
+      case 'death':
+        return (
+          <DeathLogForm
+            knownSpecies={knownSpecies}
+            initialValues={editingLog?.kind === 'death' ? editingLog.record : undefined}
+            onSubmit={handleDeathSubmit}
+            onCancel={closeSheet}
+          />
+        );
+    }
+  }
 
-  return (
-    <main className="mx-auto max-w-2xl px-4 py-8">
-      <Link to="/" className="text-sm text-accent">← All tanks</Link>
-      <div className="mt-2 flex items-center gap-3">
-        <h1 className="text-2xl font-bold text-ink">{tank.name}</h1>
-        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${WATER_TYPE_COLORS[tank.waterType]}`}>
-          {tank.waterType}
-        </span>
-      </div>
-      {tank.description && <p className="mt-1 text-ink-soft">{tank.description}</p>}
-
-      <nav className="mt-6 flex border-b border-line" role="tablist">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            role="tab"
-            aria-selected={tab === t.id}
-            onClick={() => { closeForm(); setSearchParams({ tab: t.id }, { replace: true }); }}
-            className={`-mb-px flex-1 border-b-2 py-2 text-sm font-medium ${
-              tab === t.id ? 'border-accent text-accent' : 'border-transparent text-ink-muted'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </nav>
-
-      {error && (
-        <div className="mt-4 rounded-md bg-red-50 dark:bg-red-950/60 p-3 text-sm text-red-700 dark:text-red-300">
-          {error}
-          <button onClick={() => setError(null)} className="ml-2 font-medium underline">Dismiss</button>
-        </div>
-      )}
-
-      <div className="mt-6">
-        {tab === 'log' && (
-          <>
-            {openForm && openForm !== 'livestock' ? (
-              <div className="mb-6 rounded-lg border border-line bg-surface p-5 shadow-sm">
-                <h2 className="mb-4 text-lg font-semibold text-ink">
-                  {editingLog ? 'Edit' : 'Log'} {LOG_KIND_INFO[openForm].label.toLowerCase()}
-                </h2>
-                {logForms[openForm]}
-              </div>
-            ) : (
-              <div className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {(Object.keys(logForms) as LogKind[]).map((kind) => (
+  function renderSheet(): ReactNode {
+    if (!sheet) return null;
+    switch (sheet.type) {
+      case 'pickLog':
+        return (
+          <BottomSheet title="Log something" onClose={closeSheet}>
+            <ul className="-mx-2">
+              {LOG_KINDS.map((kind) => (
+                <li key={kind}>
                   <button
-                    key={kind}
-                    onClick={() => setOpenForm(kind)}
-                    className="rounded-md border border-line-strong bg-surface px-3 py-2.5 text-sm font-medium text-ink shadow-sm hover:bg-surface-muted"
+                    onClick={() => setSheet({ type: 'log', kind })}
+                    className="flex w-full items-center gap-3 rounded-lg px-2 py-3 text-left hover:bg-surface-muted"
                   >
-                    + {LOG_KIND_INFO[kind].label}
+                    <span className={`h-3 w-3 shrink-0 rounded-full ${LOG_KIND_INFO[kind].dotClass}`} />
+                    <span className="flex-1 font-medium text-ink">{LOG_KIND_INFO[kind].label}</span>
+                    <ChevronRightIcon className="h-5 w-5 text-ink-muted" />
                   </button>
-                ))}
-              </div>
-            )}
-            <Timeline entries={timeline} onEdit={startEditing} />
-          </>
-        )}
-
-        {tab === 'graphs' && (
-          <Suspense fallback={<p className="py-8 text-center text-ink-muted">Loading graphs…</p>}>
-            <ParameterChart tests={logs.waterParameters} waterChanges={logs.waterChanges} />
-          </Suspense>
-        )}
-
-        {tab === 'livestock' && (
-          <>
-            {openForm === 'livestock' ? (
-              <div className="mb-4 rounded-lg border border-line bg-surface p-5 shadow-sm">
-                <LivestockForm
-                  key={editingLivestock?.id ?? 'new'}
-                  initialValues={editingLivestock ?? undefined}
-                  onSubmit={handleLivestockSubmit}
-                  onCancel={closeForm}
-                />
-              </div>
-            ) : (
+                </li>
+              ))}
+            </ul>
+          </BottomSheet>
+        );
+      case 'log':
+        return (
+          // key: switching between entries remounts the form so its fields reset.
+          <BottomSheet
+            key={sheet.editing?.record.id ?? 'new'}
+            title={`${sheet.editing ? 'Edit' : 'Log'} ${LOG_KIND_INFO[sheet.kind].label.toLowerCase()}`}
+            onClose={closeSheet}
+          >
+            {renderLogForm(sheet.kind)}
+            {sheet.editing && (
               <button
-                onClick={() => setOpenForm('livestock')}
-                className="mb-4 rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700"
+                onClick={async () => {
+                  if (confirm(`Delete this ${LOG_KIND_INFO[sheet.kind].label.toLowerCase()} entry?`)) {
+                    await deleteLog(sheet.editing!);
+                    closeSheet();
+                  }
+                }}
+                className={dangerButtonClass}
               >
-                Add Livestock
+                Delete entry
               </button>
             )}
+          </BottomSheet>
+        );
+      case 'livestock':
+        return (
+          <BottomSheet title={sheet.editing ? `Edit ${sheet.editing.name}` : 'Add livestock'} onClose={closeSheet}>
+            <LivestockForm initialValues={sheet.editing} onSubmit={handleLivestockSubmit} onCancel={closeSheet} />
+            {sheet.editing && (
+              <button
+                onClick={() => handleLivestockRemove(sheet.editing!)}
+                className={dangerButtonClass}
+              >
+                Remove from tank
+              </button>
+            )}
+          </BottomSheet>
+        );
+      case 'tank':
+        return (
+          <BottomSheet title="Edit tank" onClose={closeSheet}>
+            <TankForm initialValues={tank!} onSubmit={handleTankSubmit} onCancel={closeSheet} />
+            <button
+              onClick={() => { closeSheet(); setConfirmingDelete(true); }}
+              className={dangerButtonClass}
+            >
+              Delete tank…
+            </button>
+          </BottomSheet>
+        );
+    }
+  }
+
+  return (
+    <>
+      <AppHeader
+        title={tank.name}
+        backTo="/"
+        actions={
+          <HeaderButton label="Edit tank" onClick={() => setSheet({ type: 'tank' })}>
+            <PencilIcon />
+          </HeaderButton>
+        }
+      />
+
+      <main className="mx-auto max-w-2xl px-4 pb-28 pt-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${WATER_TYPE_BADGE[tank.waterType]}`}>{tank.waterType}</span>
+          {tank.description && <span className="text-sm text-ink-soft">{tank.description}</span>}
+        </div>
+
+        <nav className="mt-4 flex rounded-lg bg-surface-muted p-1" role="tablist">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              role="tab"
+              aria-selected={tab === t.id}
+              onClick={() => setSearchParams({ tab: t.id }, { replace: true })}
+              className={`flex-1 rounded-md py-2 text-sm font-medium transition-colors ${
+                tab === t.id ? 'bg-surface text-ink shadow-sm' : 'text-ink-muted'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </nav>
+
+        {error && (
+          <div className="mt-4 rounded-md bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/60 dark:text-red-300">
+            {error}
+            <button onClick={() => setError(null)} className="ml-2 font-medium underline">Dismiss</button>
+          </div>
+        )}
+
+        <div className="mt-5">
+          {tab === 'log' && (
+            <Timeline entries={timeline} onEdit={(entry) => setSheet({ type: 'log', kind: entry.kind, editing: entry } as Sheet)} />
+          )}
+
+          {tab === 'graphs' && (
+            <Suspense fallback={<p className="py-8 text-center text-ink-muted">Loading graphs…</p>}>
+              <ParameterChart tests={logs.waterParameters} waterChanges={logs.waterChanges} />
+            </Suspense>
+          )}
+
+          {tab === 'livestock' && (
             <LivestockList
               livestock={livestock ?? []}
-              onEdit={(item) => { setEditingLivestock(item); setOpenForm('livestock'); }}
-              onRemove={(item) => item.id !== undefined && db.livestock.delete(item.id)}
+              onEdit={(item) => setSheet({ type: 'livestock', editing: item })}
             />
-          </>
-        )}
-      </div>
-    </main>
+          )}
+        </div>
+      </main>
+
+      {tab === 'log' && <Fab label="Log" onClick={() => setSheet({ type: 'pickLog' })} />}
+      {tab === 'livestock' && <Fab label="Add" onClick={() => setSheet({ type: 'livestock' })} />}
+
+      {renderSheet()}
+
+      {confirmingDelete && (
+        <DeleteConfirmDialog tankName={tank.name} onConfirm={handleDeleteTank} onCancel={() => setConfirmingDelete(false)} />
+      )}
+    </>
   );
 }

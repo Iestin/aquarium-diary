@@ -26,4 +26,7 @@ cd android && ./gradlew assembleDebug
 ```
 
 Or open `android/` in Android Studio with `npx cap open android`.
+
+The app icon is drawn in `assets/icon.svg`. After editing it, run `npm run icons` to regenerate the PNGs and
+Android icon/splash resources (needs Playwright's Chromium; set `CHROMIUM_PATH` to use another Chromium binary).
 CI builds the same debug APK on every push to any branch; download it from the run's artifacts.

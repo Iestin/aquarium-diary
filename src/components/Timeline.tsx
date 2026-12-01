@@ -4,6 +4,7 @@ import { LOG_KINDS, LOG_KIND_INFO, type LogKind, type TimelineEntry } from '@/ti
 
 interface TimelineProps {
   entries: TimelineEntry[];
+  /** Called when an entry is tapped; editing (and deleting) happens in the parent's sheet. */
   onEdit: (entry: TimelineEntry) => void;
 }
 
@@ -21,9 +22,6 @@ export default function Timeline({ entries, onEdit }: TimelineProps) {
     else days.push({ day, entries: [entry] });
   }
 
-  async function handleDelete(entry: TimelineEntry) {
-    if (confirm(`Delete this ${LOG_KIND_INFO[entry.kind].label.toLowerCase()} entry?`)) await entry.remove();
-  }
 
   return (
     <div>
@@ -40,7 +38,7 @@ export default function Timeline({ entries, onEdit }: TimelineProps) {
       </div>
 
       {visible.length === 0 ? (
-        <p className="py-8 text-center text-ink-muted">Nothing logged yet.</p>
+        <p className="py-12 text-center text-ink-muted">Nothing logged yet. Tap Log to add a water test, dose or anything else.</p>
       ) : (
         <div className="space-y-5">
           {days.map(({ day, entries: dayEntries }) => (
@@ -48,34 +46,27 @@ export default function Timeline({ entries, onEdit }: TimelineProps) {
               <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">{day}</h3>
               <ul className="space-y-2">
                 {dayEntries.map((entry) => (
-                  <li key={entry.key} className="rounded-lg border border-line bg-surface p-3 shadow-sm">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${LOG_KIND_INFO[entry.kind].badgeClass}`}>
-                            {LOG_KIND_INFO[entry.kind].label}
-                          </span>
-                          <span className="text-xs text-ink-muted">{format(new Date(entry.date), 'HH:mm')}</span>
+                  <li key={entry.key}>
+                    <button
+                      onClick={() => onEdit(entry)}
+                      className="block w-full rounded-xl border border-line bg-surface p-3 text-left shadow-sm active:bg-surface-muted"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${LOG_KIND_INFO[entry.kind].badgeClass}`}>
+                          {LOG_KIND_INFO[entry.kind].label}
+                        </span>
+                        <span className="text-xs text-ink-muted">{format(new Date(entry.date), 'HH:mm')}</span>
+                      </div>
+                      {entry.title && <p className="mt-1.5 font-medium text-ink">{entry.title}</p>}
+                      {entry.details.length > 0 && (
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {entry.details.map((d) => (
+                            <span key={d} className="rounded-full bg-surface-muted px-2 py-0.5 text-xs text-ink-soft">{d}</span>
+                          ))}
                         </div>
-                        <p className="mt-1 font-medium text-ink">{entry.title}</p>
-                      </div>
-                      <div className="flex shrink-0 gap-1">
-                        <button onClick={() => onEdit(entry)} className="px-1.5 py-1 text-sm text-ink-muted hover:text-accent">
-                          Edit
-                        </button>
-                        <button onClick={() => handleDelete(entry)} className="px-1.5 py-1 text-sm text-ink-muted hover:text-red-500">
-                          Delete
-                        </button>
-                      </div>
-                    </div>
-                    {entry.details.length > 0 && (
-                      <div className="mt-2 flex flex-wrap gap-1.5">
-                        {entry.details.map((d) => (
-                          <span key={d} className="rounded-full bg-surface-muted px-2 py-0.5 text-xs text-ink-soft">{d}</span>
-                        ))}
-                      </div>
-                    )}
-                    {entry.comment && <p className="mt-2 text-sm text-ink-soft">{entry.comment}</p>}
+                      )}
+                      {entry.comment && <p className="mt-2 text-sm text-ink-soft">{entry.comment}</p>}
+                    </button>
                   </li>
                 ))}
               </ul>
