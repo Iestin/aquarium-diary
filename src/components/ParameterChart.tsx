@@ -5,11 +5,11 @@ import { WATER_PARAMETER_KEYS, type WaterChange, type WaterParameter, type Water
 import { PARAMETER_INFO } from '@/waterParameters';
 import { usePrefersDark } from '@/usePrefersDark';
 
-// Checked with the dataviz palette validator against each mode's surface.
-// The marker gray is deliberately low-chroma: water changes are context, not data.
+// Checked with the dataviz palette validator against each mode's surface (all checks pass).
+// Water changes are amber so they read as events, clearly apart from the teal readings.
 const CHART_COLORS = {
-  light: { series: '#2563eb', marker: '#6b7280', grid: '#e5e7eb', axisText: '#6b7280', dotRing: '#ffffff' },
-  dark: { series: '#3b82f6', marker: '#6b7280', grid: '#1f2937', axisText: '#9ca3af', dotRing: '#111827' },
+  light: { series: '#0891b2', marker: '#d97706', grid: '#d5eaef', axisText: '#5b7c88', dotRing: '#ffffff' },
+  dark: { series: '#0891b2', marker: '#d97706', grid: '#16394a', axisText: '#7fa3af', dotRing: '#0b2330' },
 };
 
 const RANGES = [
@@ -58,17 +58,17 @@ export default function ParameterChart({ tests, waterChanges }: ParameterChartPr
         <select
           value={parameter}
           onChange={(e) => setSelected(e.target.value as WaterParameterKey)}
-          className="rounded-md border border-line-strong bg-surface px-2 py-1.5 text-sm text-ink"
+          className="rounded-xl border border-line-strong bg-surface px-3 py-1.5 text-sm text-ink"
           aria-label="Parameter"
         >
           {measured.map((key) => <option key={key} value={key}>{PARAMETER_INFO[key].label}</option>)}
         </select>
-        <div className="ml-auto flex overflow-hidden rounded-md border border-line-strong">
+        <div className="ml-auto flex overflow-hidden rounded-xl border border-line-strong">
           {RANGES.map((r) => (
             <button
               key={r.label}
               onClick={() => setRangeDays(r.days)}
-              className={`px-3 py-1.5 text-xs font-medium ${rangeDays === r.days ? 'bg-blue-600 text-white' : 'bg-surface text-ink-soft'}`}
+              className={`px-3 py-1.5 text-xs font-medium ${rangeDays === r.days ? 'bg-cyan-700 text-white' : 'bg-surface text-ink-soft'}`}
             >
               {r.label}
             </button>
@@ -76,7 +76,7 @@ export default function ParameterChart({ tests, waterChanges }: ParameterChartPr
         </div>
       </div>
 
-      <div className="rounded-lg border border-line bg-surface p-4 shadow-sm">
+      <div className="rounded-[18px] bg-surface p-4 shadow-card">
         <h3 className="text-sm font-semibold text-ink">{label}{unit && ` (${unit})`}</h3>
         {latest && (
           <p className="mb-3 text-xs text-ink-muted">
@@ -150,7 +150,7 @@ function PointTooltip({ unit, active, payload }: PointTooltipProps) {
   if (!active || !payload?.length) return null;
   const point = payload[0].payload;
   return (
-    <div className="max-w-[200px] rounded-md border border-line bg-surface px-3 py-2 text-xs shadow-md">
+    <div className="max-w-[200px] rounded-xl bg-surface px-3 py-2 text-xs shadow-card">
       <p className="text-ink-muted">{format(point.time, 'd MMM yyyy, HH:mm')}</p>
       <p className="font-semibold text-ink">{point.value}{unit && ` ${unit}`}</p>
       {point.comment && <p className="mt-1 text-ink-soft">{point.comment}</p>}

@@ -1,18 +1,19 @@
 import type { AdditiveDose, DeathEvent, FilterCleaning, MedicalEvent, MedicalType, WaterChange, WaterParameter } from './types';
 import { WATER_PARAMETER_KEYS } from './types';
 import { db } from './db';
-import { formatParameter } from './waterParameters';
+import { formatParameterShort } from './waterParameters';
 
 export const LOG_KINDS = ['waterTest', 'waterChange', 'dose', 'filterCleaning', 'medical', 'death'] as const;
 export type LogKind = (typeof LOG_KINDS)[number];
 
-export const LOG_KIND_INFO: Record<LogKind, { label: string; plural: string; badgeClass: string; dotClass: string }> = {
-  waterTest: { label: 'Water test', plural: 'Tests', badgeClass: 'bg-blue-100 dark:bg-blue-900/60 text-blue-800 dark:text-blue-200', dotClass: 'bg-blue-500' },
-  waterChange: { label: 'Water change', plural: 'Water changes', badgeClass: 'bg-cyan-100 dark:bg-cyan-900/60 text-cyan-800 dark:text-cyan-200', dotClass: 'bg-cyan-500' },
-  dose: { label: 'Dose', plural: 'Doses', badgeClass: 'bg-purple-100 dark:bg-purple-900/60 text-purple-800 dark:text-purple-200', dotClass: 'bg-purple-500' },
-  filterCleaning: { label: 'Filter cleaning', plural: 'Filter', badgeClass: 'bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200', dotClass: 'bg-amber-500' },
-  medical: { label: 'Medical', plural: 'Medical', badgeClass: 'bg-rose-100 text-rose-800 dark:bg-rose-900/60 dark:text-rose-200', dotClass: 'bg-rose-500' },
-  death: { label: 'Death', plural: 'Deaths', badgeClass: 'bg-surface-muted text-ink', dotClass: 'bg-gray-500' },
+/** `icon` + `tileClass` draw the coloured tile beside each timeline entry and menu item. */
+export const LOG_KIND_INFO: Record<LogKind, { label: string; plural: string; icon: string; tileClass: string }> = {
+  waterTest: { label: 'Water test', plural: 'Tests', icon: '🧪', tileClass: 'bg-blue-100 dark:bg-blue-900/50' },
+  waterChange: { label: 'Water change', plural: 'Water changes', icon: '🌊', tileClass: 'bg-cyan-100 dark:bg-cyan-900/50' },
+  dose: { label: 'Dose', plural: 'Doses', icon: '💧', tileClass: 'bg-purple-100 dark:bg-purple-900/50' },
+  filterCleaning: { label: 'Filter cleaning', plural: 'Filter', icon: '🧽', tileClass: 'bg-amber-100 dark:bg-amber-900/50' },
+  medical: { label: 'Medical', plural: 'Medical', icon: '🩺', tileClass: 'bg-rose-100 dark:bg-rose-900/50' },
+  death: { label: 'Death', plural: 'Deaths', icon: '🕊️', tileClass: 'bg-slate-200 dark:bg-slate-700/60' },
 };
 
 /** The stored record behind a timeline entry, tagged with its kind so it can be edited. */
@@ -26,6 +27,8 @@ export type LogRecord =
 
 export type TimelineEntry = LogRecord & {
   key: string;
+  /** Overrides the kind's icon, e.g. a medical entry shows its sub-type's icon. */
+  icon?: string;
   date: string;
   title: string;
   details: string[];
@@ -50,6 +53,17 @@ export const MEDICAL_TYPE_LABELS: Record<MedicalType, string> = {
   eggs: 'Eggs / spawned',
   molt: 'Molted',
   other: 'Other',
+};
+
+export const MEDICAL_TYPE_ICONS: Record<MedicalType, string> = {
+  illness: '🦠',
+  injury: '🩹',
+  recovered: '💚',
+  pregnant: '🤰',
+  birth: '🐣',
+  eggs: '🥚',
+  molt: '🦐',
+  other: '🩺',
 };
 
 /** One-line summary, e.g. "Ich · Neon tetra (3)" or "Guppy gave birth (12)". */
@@ -84,8 +98,8 @@ export function buildTimeline(logs: TankLogs): TimelineEntry[] {
       kind: 'waterTest',
       record: p,
       date: p.loggedAt,
-      title: '', // the badge already says "Water test"; the values are the content
-      details: WATER_PARAMETER_KEYS.filter((k) => p[k] !== undefined).map((k) => formatParameter(k, p[k]!)),
+      title: 'Water test',
+      details: WATER_PARAMETER_KEYS.filter((k) => p[k] !== undefined).map((k) => formatParameterShort(k, p[k]!)),
       comment: p.comment,
     })),
     ...logs.waterChanges.map((c): TimelineEntry => ({
@@ -121,6 +135,7 @@ export function buildTimeline(logs: TankLogs): TimelineEntry[] {
       record: m,
       date: m.occurredAt,
       title: medicalTitle(m),
+      icon: MEDICAL_TYPE_ICONS[m.type],
       details: [],
       comment: m.comment,
     })),

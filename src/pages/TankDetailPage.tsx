@@ -5,7 +5,6 @@ import type { Table } from 'dexie';
 import type { Livestock } from '@/types';
 import { db, deleteTank, DuplicateNameError, localInputToIso, parseWaterParameterFields, saveLivestock, saveTank } from '@/db';
 import { buildTimeline, deleteLog, LOG_KINDS, LOG_KIND_INFO, type LogKind, type LogRecord } from '@/timeline';
-import { WATER_TYPE_BADGE } from '@/tankStyles';
 import TankForm, { type TankFormData } from '@/components/TankForm';
 import LivestockForm, { type LivestockFormData } from '@/components/LivestockForm';
 import LivestockList from '@/components/LivestockList';
@@ -26,7 +25,7 @@ import { ChevronRightIcon, PencilIcon } from '@/ui/icons';
 const ParameterChart = lazy(() => import('@/components/ParameterChart'));
 
 const dangerButtonClass =
-  'mt-6 w-full rounded-md border border-red-300 py-2.5 text-sm font-medium text-red-700 hover:bg-red-50 dark:border-red-800 dark:text-red-300 dark:hover:bg-red-950/60';
+  'mt-6 w-full rounded-xl border border-red-300 py-2.5 text-sm font-medium text-red-700 hover:bg-red-50 dark:border-red-800 dark:text-red-300 dark:hover:bg-red-950/60';
 
 const TABS = [
   { id: 'log', label: 'Log' },
@@ -257,7 +256,9 @@ export default function TankDetailPage() {
                     onClick={() => setSheet({ type: 'log', kind })}
                     className="flex w-full items-center gap-3 rounded-lg px-2 py-3 text-left hover:bg-surface-muted"
                   >
-                    <span className={`h-3 w-3 shrink-0 rounded-full ${LOG_KIND_INFO[kind].dotClass}`} />
+                    <span aria-hidden className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl text-[17px] ${LOG_KIND_INFO[kind].tileClass}`}>
+                      {LOG_KIND_INFO[kind].icon}
+                    </span>
                     <span className="flex-1 font-medium text-ink">{LOG_KIND_INFO[kind].label}</span>
                     <ChevronRightIcon className="h-5 w-5 text-ink-muted" />
                   </button>
@@ -323,6 +324,7 @@ export default function TankDetailPage() {
     <>
       <AppHeader
         title={tank.name}
+        subtitle={[tank.waterType, tank.description, livestock?.length ? `${livestock.length} species` : null].filter(Boolean).join(' · ')}
         backTo="/"
         actions={
           <HeaderButton label="Edit tank" onClick={() => setSheet({ type: 'tank' })}>
@@ -331,21 +333,16 @@ export default function TankDetailPage() {
         }
       />
 
-      <main className="mx-auto max-w-2xl px-4 pb-28 pt-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${WATER_TYPE_BADGE[tank.waterType]}`}>{tank.waterType}</span>
-          {tank.description && <span className="text-sm text-ink-soft">{tank.description}</span>}
-        </div>
-
-        <nav className="mt-4 flex rounded-lg bg-surface-muted p-1" role="tablist">
+      <main className="mx-auto max-w-2xl px-4 pb-28 pt-1">
+        <nav className="flex rounded-[14px] bg-line p-1" role="tablist">
           {TABS.map((t) => (
             <button
               key={t.id}
               role="tab"
               aria-selected={tab === t.id}
               onClick={() => setSearchParams({ tab: t.id }, { replace: true })}
-              className={`flex-1 rounded-md py-2 text-sm font-medium transition-colors ${
-                tab === t.id ? 'bg-surface text-ink shadow-sm' : 'text-ink-muted'
+              className={`flex-1 rounded-[10px] py-2 text-sm font-medium transition-colors ${
+                tab === t.id ? 'bg-surface font-semibold text-accent shadow-sm' : 'text-ink-muted'
               }`}
             >
               {t.label}
@@ -354,7 +351,7 @@ export default function TankDetailPage() {
         </nav>
 
         {error && (
-          <div className="mt-4 rounded-md bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/60 dark:text-red-300">
+          <div className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/60 dark:text-red-300">
             {error}
             <button onClick={() => setError(null)} className="ml-2 font-medium underline">Dismiss</button>
           </div>

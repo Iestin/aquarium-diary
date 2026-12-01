@@ -55,6 +55,7 @@ export default function TanksPage() {
     <>
       <AppHeader
         title="Aquarium Diary"
+        subtitle={data && data.tanks.length > 0 ? `${data.tanks.length} ${data.tanks.length === 1 ? 'tank' : 'tanks'}` : undefined}
         actions={
           <HeaderButton label="Add tank" onClick={() => setAddingTank(true)}>
             <PlusIcon className="h-6 w-6" />
@@ -62,9 +63,9 @@ export default function TanksPage() {
         }
       />
 
-      <main className="mx-auto max-w-2xl px-4 pb-12 pt-4">
+      <main className="mx-auto max-w-2xl px-4 pb-12 pt-1">
         {error && (
-          <div className="mb-4 rounded-md bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/60 dark:text-red-300">
+          <div className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/60 dark:text-red-300">
             {error}
             <button onClick={() => setError(null)} className="ml-2 font-medium underline">Dismiss</button>
           </div>
@@ -79,10 +80,10 @@ export default function TanksPage() {
         <section className="mt-12 flex items-center justify-between border-t border-line pt-4">
           <span className="text-xs font-medium uppercase tracking-wide text-ink-muted">Backup</span>
           <div className="flex gap-2">
-            <button onClick={handleExport} className="rounded-md px-3 py-1.5 text-sm font-medium text-accent hover:bg-surface-muted">
+            <button onClick={handleExport} className="rounded-xl px-3 py-1.5 text-sm font-medium text-accent hover:bg-surface-muted">
               Export
             </button>
-            <button onClick={() => importInput.current?.click()} className="rounded-md px-3 py-1.5 text-sm font-medium text-accent hover:bg-surface-muted">
+            <button onClick={() => importInput.current?.click()} className="rounded-xl px-3 py-1.5 text-sm font-medium text-accent hover:bg-surface-muted">
               Import
             </button>
           </div>

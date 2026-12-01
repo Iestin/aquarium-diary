@@ -20,6 +20,13 @@ export default {
         'ink-muted': token('ink-muted'),
         accent: token('accent'),
       },
+      backgroundImage: {
+        sea: 'linear-gradient(170deg, var(--sea-top) 0%, var(--sea-bottom) 100%)',
+        'sea-button': 'linear-gradient(135deg, #06b6d4, #2563eb)',
+      },
+      boxShadow: {
+        card: 'var(--card-shadow)',
+      },
       keyframes: {
         'fade-in': { from: { opacity: '0' }, to: { opacity: '1' } },
         'slide-up': { from: { transform: 'translateY(100%)' }, to: { transform: 'translateY(0)' } },

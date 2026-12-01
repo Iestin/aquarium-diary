@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { MEDICAL_TYPES, type MedicalEvent, type MedicalType } from '@/types';
 import { nowLocalInputValue, toLocalInputValue } from '@/db';
-import { MEDICAL_TYPE_LABELS } from '@/timeline';
+import { MEDICAL_TYPE_ICONS, MEDICAL_TYPE_LABELS } from '@/timeline';
 import { inputClass, labelClass } from './formStyles';
 import FormButtons from './FormButtons';
 
@@ -75,7 +75,7 @@ export default function MedicalForm({ knownSpecies, knownConditions, initialValu
                 type === t ? 'border-rose-600 bg-rose-600 text-white' : 'border-line-strong bg-surface text-ink-soft'
               }`}
             >
-              {MEDICAL_TYPE_LABELS[t]}
+              {MEDICAL_TYPE_ICONS[t]} {MEDICAL_TYPE_LABELS[t]}
             </button>
           ))}
         </div>

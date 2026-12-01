@@ -1,7 +1,7 @@
 export const labelClass = 'block text-sm font-medium text-ink-soft';
 export const inputClass =
-  'mt-1 block w-full rounded-md border border-line-strong bg-surface px-3 py-2 text-ink shadow-sm focus:border-accent focus:outline-none focus:ring-accent';
+  'mt-1 block w-full rounded-xl border border-line-strong bg-surface px-3 py-2.5 text-ink focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent';
 export const cancelButtonClass =
-  'rounded-md border border-line-strong px-4 py-2 text-sm font-medium text-ink-soft shadow-sm hover:bg-surface-muted';
+  'rounded-xl border border-line-strong px-4 py-2.5 text-sm font-medium text-ink-soft hover:bg-surface-muted';
 export const submitButtonClass =
-  'rounded-md border border-transparent bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700';
+  'rounded-xl bg-cyan-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-cyan-800';

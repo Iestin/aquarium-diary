@@ -5,7 +5,7 @@ export default function Fab({ label, onClick }: { label: string; onClick: () => 
   return (
     <button
       onClick={onClick}
-      className="fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] right-5 z-20 flex items-center gap-2 rounded-2xl bg-blue-600 px-5 py-4 text-sm font-semibold text-white shadow-lg hover:bg-blue-700"
+      className="fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] right-5 z-20 flex items-center gap-2 rounded-2xl bg-sea-button px-5 py-3.5 text-[15px] font-semibold text-white shadow-[0_10px_24px_rgb(37_99_235/0.35)] active:scale-95"
     >
       <PlusIcon /> {label}
     </button>

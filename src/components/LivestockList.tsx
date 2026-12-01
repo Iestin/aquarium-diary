@@ -15,10 +15,10 @@ export default function LivestockList({ livestock, onEdit }: LivestockListProps)
 
   return (
     <>
-      <p className="mb-3 text-xs font-medium uppercase tracking-wide text-ink-muted">
+      <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-muted">
         {livestock.length} species · {total} total
       </p>
-      <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-sm">
+      <ul className="divide-y divide-line overflow-hidden rounded-[18px] bg-surface shadow-card">
         {livestock.map((item) => (
           <li key={item.id}>
             <button onClick={() => onEdit(item)} className="flex w-full items-center gap-3 px-4 py-3.5 text-left active:bg-surface-muted">
