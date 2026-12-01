@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { Tank } from '@/types';
 import { db, deleteTank, DuplicateNameError, exportBackup, importBackup, saveTank } from '@/db';
+import { saveTextFile } from '@/saveFile';
 import TankForm, { type TankFormData } from '@/components/TankForm';
 import TankList from '@/components/TankList';
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
@@ -34,13 +35,13 @@ export default function TanksPage() {
   }
 
   async function handleExport() {
-    const backup = await exportBackup();
-    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = `aquarium-diary-${backup.exportedAt.slice(0, 10)}.json`;
-    link.click();
-    URL.revokeObjectURL(link.href);
+    try {
+      const backup = await exportBackup();
+      await saveTextFile(`aquarium-diary-${backup.exportedAt.slice(0, 10)}.json`, JSON.stringify(backup, null, 2), 'application/json');
+    } catch (err) {
+      // Closing the Android share sheet without picking a target also rejects; that's not an error.
+      if (!(err instanceof Error && /cancel/i.test(err.message))) setError('Export failed.');
+    }
   }
 
   async function handleImport(file: File) {

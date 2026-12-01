@@ -1,13 +1,11 @@
-import { CapacitorConfig } from '@capacitor/cli';
+import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.example.aquariumdiary',
+  // Android uses appId as the app's identity: changing it later installs a
+  // separate app, and the old app's data doesn't carry over.
+  appId: 'com.iestin.aquariumdiary',
   appName: 'Aquarium Diary',
-  webDir: 'out',
-  bundledWebRuntime: false,
-  server: {
-    url: 'http://localhost:3000', // Change this to your server URL or use the bundled assets
-  },
+  webDir: 'dist',
 };
 
 export default config;

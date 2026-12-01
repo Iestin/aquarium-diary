@@ -1,30 +1,39 @@
---- a/.github/workflows/android.yml
-+++ b/.github/workflows/android.yml
-@@ -1,15 +1,20 @@
- name: Android CI
+name: Android build
 
- on:
-   push:
-     branches: [ main ]
-   pull_request:
-     branches: [ main ]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
 
- jobs:
-   build:
-     runs-on: ubuntu-latest
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
 
-     steps:
--    - uses: actions/checkout@v2
-+    - uses: actions/checkout@v3
-+
-+    - name: Setup Java
-+      uses: actions/setup-java@v3
-+      with:
-+        java-version: '17'
-+        distribution: 'temurin'
-+
-+    - name: Make gradlew executable
-+      run: chmod +x ./gradlew
-+
-+    - name: Build with Gradle
-+      run: ./gradlew assembleDebug
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build
+
+      # Capacitor 8's Android project needs JDK 21. The runner already has the Android SDK.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - run: npx cap sync android
+
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aquarium-diary-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk

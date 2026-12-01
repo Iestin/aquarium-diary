@@ -1,15 +1,28 @@
 # Aquarium Diary
 
-## Capacitor Setup
+A diary for aquarium tanks: livestock, water tests, water changes and deaths.
+Everything is stored on the device (IndexedDB via Dexie); there is no server.
+Use **Export** on the home screen to save a JSON backup and **Import** to restore one.
 
-This project uses Capacitor to wrap the Next.js application for Android and iOS platforms.
+Stack: Vite + React + TypeScript + Tailwind, packaged for Android with Capacitor.
 
-### Prerequisites
+## Develop in the browser
 
-- Node.js
-- Android Studio (for Android development)
-- Xcode (for iOS development)
+```sh
+npm install
+npm run dev
+```
 
-### Setup Steps
+## Build the Android app
 
-1. Install Capacitor dependencies:
+Needs JDK 21 and the Android SDK.
+
+```sh
+npm run build
+npx cap sync android
+cd android && ./gradlew assembleDebug
+# APK: android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+Or open `android/` in Android Studio with `npx cap open android`.
+CI builds the same debug APK on every push to `main` and on pull requests (see the workflow's artifacts).
