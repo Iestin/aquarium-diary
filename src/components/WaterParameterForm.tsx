@@ -1,24 +1,8 @@
 import React, { useState } from 'react';
+import type { WaterType } from '@/types';
+import { nowLocalInputValue } from '@/db';
+import { PARAMETERS_BY_WATER_TYPE, PARAMETER_INFO } from '@/waterParameters';
 
-const PARAMS_BY_WATER_TYPE: Record<string, string[]> = {
-  Fresh: ['ph', 'ammonia', 'nitrite', 'nitrate', 'gh', 'kh', 'temperature'],
-  Salt: ['ph', 'ammonia', 'nitrite', 'nitrate', 'salinity', 'calcium', 'alkalinity', 'magnesium', 'temperature'],
-  Brackish: ['ph', 'ammonia', 'nitrite', 'nitrate', 'salinity', 'gh', 'kh', 'temperature'],
-};
-
-const PARAM_LABELS: Record<string, string> = {
-  ph: 'pH',
-  ammonia: 'Ammonia (ppm)',
-  nitrite: 'Nitrite (ppm)',
-  nitrate: 'Nitrate (ppm)',
-  gh: 'GH (dGH)',
-  kh: 'KH (dKH)',
-  temperature: 'Temperature (°C)',
-  salinity: 'Salinity (ppt)',
-  calcium: 'Calcium (ppm)',
-  alkalinity: 'Alkalinity (dKH)',
-  magnesium: 'Magnesium (ppm)',
-};
 
 export interface WaterParameterFormData {
   loggedAt: string;
@@ -37,15 +21,9 @@ export interface WaterParameterFormData {
 }
 
 interface WaterParameterFormProps {
-  waterType: string;
+  waterType: WaterType;
   onSubmit: (data: WaterParameterFormData) => void;
   onCancel: () => void;
-}
-
-function nowLocalDateTimeString() {
-  const d = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 const EMPTY_FIELDS = {
@@ -55,11 +33,11 @@ const EMPTY_FIELDS = {
 };
 
 export default function WaterParameterForm({ waterType, onSubmit, onCancel }: WaterParameterFormProps) {
-  const [loggedAt, setLoggedAt] = useState(nowLocalDateTimeString());
+  const [loggedAt, setLoggedAt] = useState(nowLocalInputValue());
   const [comment, setComment] = useState('');
   const [fields, setFields] = useState<Record<string, string>>(EMPTY_FIELDS);
 
-  const params = PARAMS_BY_WATER_TYPE[waterType] ?? PARAMS_BY_WATER_TYPE.Fresh;
+  const params = PARAMETERS_BY_WATER_TYPE[waterType];
 
   function handleFieldChange(key: string, value: string) {
     setFields((prev) => ({ ...prev, [key]: value }));
@@ -95,7 +73,7 @@ export default function WaterParameterForm({ waterType, onSubmit, onCancel }: Wa
         {params.map((key) => (
           <div key={key}>
             <label htmlFor={`param-${key}`} className="block text-sm font-medium text-gray-700">
-              {PARAM_LABELS[key] ?? key}
+              {PARAMETER_INFO[key].label}{PARAMETER_INFO[key].unit && ` (${PARAMETER_INFO[key].unit})`}
             </label>
             <input
               type="number"

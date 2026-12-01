@@ -1,10 +1,5 @@
 import React, { useState } from 'react';
-
-const nowLocalDateTimeString = () => {
-  const d = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-};
+import { nowLocalInputValue } from '@/db';
 
 export interface WaterChangeFormData {
   percentage: string;
@@ -20,7 +15,7 @@ interface WaterChangeFormProps {
 export default function WaterChangeForm({ onSubmit, onCancel }: WaterChangeFormProps) {
   const [formData, setFormData] = useState<WaterChangeFormData>({
     percentage: '',
-    dateTime: nowLocalDateTimeString(),
+    dateTime: nowLocalInputValue(),
     comment: '',
   });
 

@@ -1,7 +1,9 @@
 import Dexie, { type Table } from 'dexie';
 import {
   WATER_PARAMETER_KEYS,
+  type AdditiveDose,
   type DeathEvent,
+  type FilterCleaning,
   type Livestock,
   type Tank,
   type WaterChange,
@@ -14,6 +16,8 @@ class AquariumDatabase extends Dexie {
   waterParameters!: Table<WaterParameter, number>;
   deathEvents!: Table<DeathEvent, number>;
   waterChanges!: Table<WaterChange, number>;
+  additiveDoses!: Table<AdditiveDose, number>;
+  filterCleanings!: Table<FilterCleaning, number>;
 
   constructor() {
     super('aquarium-diary');
@@ -26,12 +30,31 @@ class AquariumDatabase extends Dexie {
       deathEvents: '++id, tankId, createdAt',
       waterChanges: '++id, tankId, dateTime',
     });
+    // Version 2 only adds tables; existing data is untouched.
+    this.version(2).stores({
+      additiveDoses: '++id, tankId, dosedAt',
+      filterCleanings: '++id, tankId, cleanedAt',
+    });
   }
 }
 
 export const db = new AquariumDatabase();
 
-const TANK_CHILD_TABLES = [db.livestock, db.waterParameters, db.deathEvents, db.waterChanges];
+const TANK_CHILD_TABLES = [
+  db.livestock,
+  db.waterParameters,
+  db.deathEvents,
+  db.waterChanges,
+  db.additiveDoses,
+  db.filterCleanings,
+];
+
+/** Current local time as a `datetime-local` input value, e.g. "2026-12-01T09:30". */
+export function nowLocalInputValue(): string {
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
 
 /** Turns a `datetime-local` input value (local time, no zone) into an ISO string. */
 export function localInputToIso(value: string): string {
@@ -84,7 +107,9 @@ export function parseWaterParameterFields(
 
 // ---- Backup -------------------------------------------------------------
 
-const BACKUP_FORMAT_VERSION = 1;
+const BACKUP_FORMAT_VERSION = 2;
+/** Older backups simply lack the tables added since; they import as empty. */
+const READABLE_BACKUP_VERSIONS = [1, 2];
 
 export interface Backup {
   format: 'aquarium-diary';
@@ -95,6 +120,8 @@ export interface Backup {
   waterParameters: WaterParameter[];
   deathEvents: DeathEvent[];
   waterChanges: WaterChange[];
+  additiveDoses: AdditiveDose[];
+  filterCleanings: FilterCleaning[];
 }
 
 export async function exportBackup(): Promise<Backup> {
@@ -107,13 +134,15 @@ export async function exportBackup(): Promise<Backup> {
     waterParameters: await db.waterParameters.toArray(),
     deathEvents: await db.deathEvents.toArray(),
     waterChanges: await db.waterChanges.toArray(),
+    additiveDoses: await db.additiveDoses.toArray(),
+    filterCleanings: await db.filterCleanings.toArray(),
   }));
 }
 
 /** Replaces everything in the database with the backup's contents. */
 export async function importBackup(data: unknown): Promise<void> {
   const backup = data as Partial<Backup>;
-  if (backup?.format !== 'aquarium-diary' || backup.version !== BACKUP_FORMAT_VERSION) {
+  if (backup?.format !== 'aquarium-diary' || !READABLE_BACKUP_VERSIONS.includes(backup.version ?? -1)) {
     throw new Error('This file is not an Aquarium Diary backup.');
   }
   await db.transaction('rw', [db.tanks, ...TANK_CHILD_TABLES], async () => {
@@ -123,5 +152,7 @@ export async function importBackup(data: unknown): Promise<void> {
     await db.waterParameters.bulkAdd(backup.waterParameters ?? []);
     await db.deathEvents.bulkAdd(backup.deathEvents ?? []);
     await db.waterChanges.bulkAdd(backup.waterChanges ?? []);
+    await db.additiveDoses.bulkAdd(backup.additiveDoses ?? []);
+    await db.filterCleanings.bulkAdd(backup.filterCleanings ?? []);
   });
 }

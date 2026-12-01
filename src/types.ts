@@ -47,3 +47,21 @@ export interface WaterChange {
   dateTime: string;
   comment?: string;
 }
+
+export interface AdditiveDose {
+  id?: number;
+  tankId: number;
+  product: string;
+  amount: number;
+  unit: string;
+  dosedAt: string;
+  comment?: string;
+}
+
+export interface FilterCleaning {
+  id?: number;
+  tankId: number;
+  cleanedAt: string;
+  filterName?: string;
+  comment?: string;
+}
