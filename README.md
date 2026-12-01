@@ -48,7 +48,7 @@ on the development Mac and in the repo's `ANDROID_KEYSTORE_BASE64` / `ANDROID_KE
 **Keep a copy of that folder.** Without the key, a new build can't update the installed app: it would have
 to be uninstalled first, which deletes its data (export a backup before doing that).
 
-Pushes to other branches build an unsigned-for-release debug APK instead, attached to the workflow run.
+Pushes to other branches build a debug APK instead, attached to the workflow run.
 Debug and release builds are signed differently, so one can't be installed over the other.
 
 ## Where things live
