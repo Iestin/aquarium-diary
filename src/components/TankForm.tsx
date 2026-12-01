@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { inputClass, labelClass } from './formStyles';
+import FormButtons from './FormButtons';
 import type { Tank, WaterType } from '@/types';
 
 export interface TankFormData {
@@ -32,7 +34,7 @@ const TankForm: React.FC<TankFormProps> = ({ initialValues, onSubmit, onCancel }
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <label htmlFor="name" className="block text-sm font-medium text-gray-700">
+        <label htmlFor="name" className={labelClass}>
           Name
         </label>
         <input
@@ -40,13 +42,13 @@ const TankForm: React.FC<TankFormProps> = ({ initialValues, onSubmit, onCancel }
           id="name"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+          className={inputClass}
           required
         />
       </div>
 
       <div>
-        <label htmlFor="description" className="block text-sm font-medium text-gray-700">
+        <label htmlFor="description" className={labelClass}>
           Description
         </label>
         <textarea
@@ -54,19 +56,19 @@ const TankForm: React.FC<TankFormProps> = ({ initialValues, onSubmit, onCancel }
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           rows={3}
-          className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+          className={inputClass}
         />
       </div>
 
       <div>
-        <label htmlFor="waterType" className="block text-sm font-medium text-gray-700">
+        <label htmlFor="waterType" className={labelClass}>
           Water Type
         </label>
         <select
           id="waterType"
           value={waterType}
           onChange={(e) => setWaterType(e.target.value as WaterType)}
-          className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+          className={inputClass}
           required
         >
           <option value="Fresh">Fresh</option>
@@ -75,21 +77,7 @@ const TankForm: React.FC<TankFormProps> = ({ initialValues, onSubmit, onCancel }
         </select>
       </div>
 
-      <div className="flex justify-end space-x-3">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-        >
-          Cancel
-        </button>
-        <button
-          type="submit"
-          className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-        >
-          {initialValues ? 'Update Tank' : 'Create Tank'}
-        </button>
-      </div>
+      <FormButtons submitLabel={initialValues ? 'Update Tank' : 'Create Tank'} onCancel={onCancel} />
     </form>
   );
 };

@@ -1,87 +1,71 @@
 import React, { useState } from 'react';
+import type { DeathEvent } from '@/types';
+import { nowLocalInputValue, toLocalInputValue } from '@/db';
+import { inputClass, labelClass } from './formStyles';
+import FormButtons from './FormButtons';
 
 export interface DeathLogFormData {
   speciesName: string;
   count: number;
-  description?: string;
+  diedAt: string;
+  description: string;
 }
 
 interface DeathLogFormProps {
+  /** Livestock names in this tank, offered as suggestions. */
+  knownSpecies: string[];
+  /** Existing entry to edit; omit to log a new one. */
+  initialValues?: DeathEvent;
   onSubmit: (data: DeathLogFormData) => void;
   onCancel: () => void;
 }
 
-const DeathLogForm: React.FC<DeathLogFormProps> = ({ onSubmit, onCancel }) => {
-  const [speciesName, setSpeciesName] = useState('');
-  const [count, setCount] = useState(1);
-  const [description, setDescription] = useState('');
+export default function DeathLogForm({ knownSpecies, initialValues, onSubmit, onCancel }: DeathLogFormProps) {
+  const [speciesName, setSpeciesName] = useState(initialValues?.speciesName ?? '');
+  const [count, setCount] = useState(initialValues?.count.toString() ?? '1');
+  const [diedAt, setDiedAt] = useState(initialValues ? toLocalInputValue(initialValues.createdAt) : nowLocalInputValue());
+  const [description, setDescription] = useState(initialValues?.description ?? '');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!speciesName.trim() || count < 1) return;
-    onSubmit({ speciesName, count, description: description || undefined });
-  };
+    if (!speciesName.trim() || Number(count) < 1) return;
+    onSubmit({ speciesName: speciesName.trim(), count: Number(count), diedAt, description });
+  }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <label htmlFor="speciesName" className="block text-sm font-medium text-gray-700">
-          Species Name
-        </label>
+        <label htmlFor="speciesName" className={labelClass}>Species</label>
         <input
-          type="text"
           id="speciesName"
+          list="known-species"
           value={speciesName}
           onChange={(e) => setSpeciesName(e.target.value)}
-          className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+          className={inputClass}
           required
         />
+        <datalist id="known-species">
+          {knownSpecies.map((name) => <option key={name} value={name} />)}
+        </datalist>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <label htmlFor="count" className={labelClass}>Count</label>
+          <input type="number" id="count" value={count} onChange={(e) => setCount(e.target.value)} min="1" inputMode="numeric" className={inputClass} required />
+        </div>
+        <div>
+          <label htmlFor="diedAt" className={labelClass}>Found</label>
+          <input type="datetime-local" id="diedAt" value={diedAt} onChange={(e) => setDiedAt(e.target.value)} className={inputClass} required />
+        </div>
       </div>
 
       <div>
-        <label htmlFor="count" className="block text-sm font-medium text-gray-700">
-          Count
-        </label>
-        <input
-          type="number"
-          id="count"
-          value={count}
-          onChange={(e) => setCount(Number(e.target.value))}
-          min="1"
-          className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-          required
-        />
+        <label htmlFor="description" className={labelClass}>Notes</label>
+        <textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} rows={2} className={inputClass} />
       </div>
 
-      <div>
-        <label htmlFor="description" className="block text-sm font-medium text-gray-700">
-          Description
-        </label>
-        <textarea
-          id="description"
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-        />
-      </div>
-
-      <div className="flex justify-end space-x-3">
-      <button
-        type="button"
-        onClick={onCancel}
-        className="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50"
-      >
-        Cancel
-      </button>
-      <button
-        type="submit"
-        className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-      >
-        Log Death
-      </button>
-      </div>
+      <FormButtons submitLabel={initialValues ? 'Save' : 'Log Death'} onCancel={onCancel} />
     </form>
   );
-};
-
-export default DeathLogForm;
+}

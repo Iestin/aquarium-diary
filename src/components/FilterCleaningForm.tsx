@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { nowLocalInputValue } from '@/db';
-import { cancelButtonClass, inputClass, labelClass, submitButtonClass } from './formStyles';
+import type { FilterCleaning } from '@/types';
+import { nowLocalInputValue, toLocalInputValue } from '@/db';
+import { inputClass, labelClass } from './formStyles';
+import FormButtons from './FormButtons';
 
 export interface FilterCleaningFormData {
   cleanedAt: string;
@@ -11,14 +13,16 @@ export interface FilterCleaningFormData {
 interface FilterCleaningFormProps {
   /** Filter names used before, offered as suggestions. */
   knownFilters: string[];
+  /** Existing entry to edit; omit to log a new one. */
+  initialValues?: FilterCleaning;
   onSubmit: (data: FilterCleaningFormData) => void;
   onCancel: () => void;
 }
 
-export default function FilterCleaningForm({ knownFilters, onSubmit, onCancel }: FilterCleaningFormProps) {
-  const [cleanedAt, setCleanedAt] = useState(nowLocalInputValue());
-  const [filterName, setFilterName] = useState(knownFilters[0] ?? '');
-  const [comment, setComment] = useState('');
+export default function FilterCleaningForm({ knownFilters, initialValues, onSubmit, onCancel }: FilterCleaningFormProps) {
+  const [cleanedAt, setCleanedAt] = useState(initialValues ? toLocalInputValue(initialValues.cleanedAt) : nowLocalInputValue());
+  const [filterName, setFilterName] = useState(initialValues ? (initialValues.filterName ?? '') : (knownFilters[0] ?? ''));
+  const [comment, setComment] = useState(initialValues?.comment ?? '');
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -59,10 +63,7 @@ export default function FilterCleaningForm({ knownFilters, onSubmit, onCancel }:
         />
       </div>
 
-      <div className="flex justify-end space-x-3">
-        <button type="button" onClick={onCancel} className={cancelButtonClass}>Cancel</button>
-        <button type="submit" className={submitButtonClass}>Log Cleaning</button>
-      </div>
+      <FormButtons submitLabel={initialValues ? 'Save' : 'Log Cleaning'} onCancel={onCancel} />
     </form>
   );
 }

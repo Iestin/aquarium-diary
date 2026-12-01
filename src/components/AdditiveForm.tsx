@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { nowLocalInputValue } from '@/db';
-import { cancelButtonClass, inputClass, labelClass, submitButtonClass } from './formStyles';
+import type { AdditiveDose } from '@/types';
+import { nowLocalInputValue, toLocalInputValue } from '@/db';
+import { inputClass, labelClass } from './formStyles';
+import FormButtons from './FormButtons';
 
 export const ADDITIVE_UNITS = ['ml', 'drops', 'g', 'tablets', 'capsules'];
 
@@ -15,16 +17,18 @@ export interface AdditiveFormData {
 interface AdditiveFormProps {
   /** Products dosed before, offered as suggestions. */
   knownProducts: string[];
+  /** Existing entry to edit; omit to log a new one. */
+  initialValues?: AdditiveDose;
   onSubmit: (data: AdditiveFormData) => void;
   onCancel: () => void;
 }
 
-export default function AdditiveForm({ knownProducts, onSubmit, onCancel }: AdditiveFormProps) {
-  const [product, setProduct] = useState('');
-  const [amount, setAmount] = useState('');
-  const [unit, setUnit] = useState(ADDITIVE_UNITS[0]);
-  const [dosedAt, setDosedAt] = useState(nowLocalInputValue());
-  const [comment, setComment] = useState('');
+export default function AdditiveForm({ knownProducts, initialValues, onSubmit, onCancel }: AdditiveFormProps) {
+  const [product, setProduct] = useState(initialValues?.product ?? '');
+  const [amount, setAmount] = useState(initialValues?.amount.toString() ?? '');
+  const [unit, setUnit] = useState(initialValues?.unit ?? ADDITIVE_UNITS[0]);
+  const [dosedAt, setDosedAt] = useState(initialValues ? toLocalInputValue(initialValues.dosedAt) : nowLocalInputValue());
+  const [comment, setComment] = useState(initialValues?.comment ?? '');
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -82,10 +86,7 @@ export default function AdditiveForm({ knownProducts, onSubmit, onCancel }: Addi
         <textarea id="comment" value={comment} onChange={(e) => setComment(e.target.value)} rows={2} className={inputClass} />
       </div>
 
-      <div className="flex justify-end space-x-3">
-        <button type="button" onClick={onCancel} className={cancelButtonClass}>Cancel</button>
-        <button type="submit" className={submitButtonClass}>Log Dose</button>
-      </div>
+      <FormButtons submitLabel={initialValues ? 'Save' : 'Log Dose'} onCancel={onCancel} />
     </form>
   );
 }

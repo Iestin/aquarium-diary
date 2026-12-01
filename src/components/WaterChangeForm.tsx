@@ -1,97 +1,60 @@
 import React, { useState } from 'react';
-import { nowLocalInputValue } from '@/db';
+import type { WaterChange } from '@/types';
+import { nowLocalInputValue, toLocalInputValue } from '@/db';
+import { inputClass, labelClass } from './formStyles';
+import FormButtons from './FormButtons';
 
 export interface WaterChangeFormData {
-  percentage: string;
+  percentage: number;
   dateTime: string;
-  comment?: string;
+  comment: string;
 }
 
 interface WaterChangeFormProps {
+  /** Existing water change to edit; omit to log a new one. */
+  initialValues?: WaterChange;
   onSubmit: (data: WaterChangeFormData) => void;
   onCancel: () => void;
 }
 
-export default function WaterChangeForm({ onSubmit, onCancel }: WaterChangeFormProps) {
-  const [formData, setFormData] = useState<WaterChangeFormData>({
-    percentage: '',
-    dateTime: nowLocalInputValue(),
-    comment: '',
-  });
+export default function WaterChangeForm({ initialValues, onSubmit, onCancel }: WaterChangeFormProps) {
+  const [percentage, setPercentage] = useState(initialValues?.percentage.toString() ?? '');
+  const [dateTime, setDateTime] = useState(initialValues ? toLocalInputValue(initialValues.dateTime) : nowLocalInputValue());
+  const [comment, setComment] = useState(initialValues?.comment ?? '');
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    onSubmit(formData);
-  };
+    onSubmit({ percentage: Number(percentage), dateTime, comment });
+  }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <label htmlFor="percentage" className="block text-sm font-medium text-gray-700">
-          Percentage of Water Changed
-        </label>
+        <label htmlFor="percentage" className={labelClass}>Percentage of Water Changed</label>
         <input
           type="number"
           id="percentage"
-          name="percentage"
-          value={formData.percentage}
-          onChange={handleChange}
+          value={percentage}
+          onChange={(e) => setPercentage(e.target.value)}
           min="1"
           max="100"
-          className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500"
+          inputMode="numeric"
+          className={inputClass}
           required
         />
       </div>
 
       <div>
-        <label htmlFor="dateTime" className="block text-sm font-medium text-gray-700">
-          Date &amp; Time
-        </label>
-        <input
-          type="datetime-local"
-          id="dateTime"
-          name="dateTime"
-          value={formData.dateTime}
-          onChange={handleChange}
-          className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500"
-          required
-        />
+        <label htmlFor="dateTime" className={labelClass}>Date &amp; Time</label>
+        <input type="datetime-local" id="dateTime" value={dateTime} onChange={(e) => setDateTime(e.target.value)} className={inputClass} required />
       </div>
 
       <div>
-        <label htmlFor="comment" className="block text-sm font-medium text-gray-700">
-          Comment
-        </label>
-        <textarea
-          id="comment"
-          name="comment"
-          value={formData.comment}
-          onChange={handleChange}
-          rows={3}
-          className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500"
-        />
+        <label htmlFor="comment" className={labelClass}>Comment</label>
+        <textarea id="comment" value={comment} onChange={(e) => setComment(e.target.value)} rows={2} className={inputClass} />
       </div>
 
-      <div className="flex justify-end space-x-3">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-        >
-          Cancel
-        </button>
-        <button
-          type="submit"
-          className="inline-flex items-center rounded-md border border-transparent bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-        >
-          Log Water Change
-        </button>
-      </div>
+      <FormButtons submitLabel={initialValues ? 'Save' : 'Log Water Change'} onCancel={onCancel} />
     </form>
   );
 }

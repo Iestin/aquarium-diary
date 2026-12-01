@@ -37,6 +37,7 @@ export interface DeathEvent {
   speciesName: string;
   count: number;
   description?: string;
+  /** When the death happened (the field name predates the time picker). */
   createdAt: string;
 }
 

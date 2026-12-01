@@ -57,7 +57,7 @@ export default function TanksPage() {
   return (
     <main className="mx-auto max-w-2xl px-4 py-8">
       <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900">My Tanks</h1>
+        <h1 className="text-2xl font-bold text-ink">My Tanks</h1>
         {!showForm && !editingTank && (
           <button
             onClick={() => setShowForm(true)}
@@ -69,7 +69,7 @@ export default function TanksPage() {
       </div>
 
       {error && (
-        <div className="mb-4 rounded-md bg-red-50 p-3 text-sm text-red-700">
+        <div className="mb-4 rounded-md bg-red-50 dark:bg-red-950/60 p-3 text-sm text-red-700 dark:text-red-300">
           {error}
           <button onClick={() => setError(null)} className="ml-2 font-medium underline">
             Dismiss
@@ -78,8 +78,8 @@ export default function TanksPage() {
       )}
 
       {(showForm || editingTank) && (
-        <div className="mb-6 rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
-          <h2 className="mb-4 text-lg font-semibold text-gray-800">{editingTank ? 'Edit Tank' : 'New Tank'}</h2>
+        <div className="mb-6 rounded-lg border border-line bg-surface p-5 shadow-sm">
+          <h2 className="mb-4 text-lg font-semibold text-ink">{editingTank ? 'Edit Tank' : 'New Tank'}</h2>
           <TankForm
             initialValues={editingTank ?? undefined}
             onSubmit={handleSave}
@@ -92,7 +92,7 @@ export default function TanksPage() {
       )}
 
       {tanks === undefined ? (
-        <p className="text-center text-gray-500">Loading tanks…</p>
+        <p className="text-center text-ink-muted">Loading tanks…</p>
       ) : (
         <TankList
           tanks={tanks}
@@ -104,13 +104,13 @@ export default function TanksPage() {
         />
       )}
 
-      <section className="mt-12 border-t border-gray-200 pt-6">
-        <h2 className="mb-3 text-sm font-semibold text-gray-700">Backup</h2>
+      <section className="mt-12 border-t border-line pt-6">
+        <h2 className="mb-3 text-sm font-semibold text-ink-soft">Backup</h2>
         <div className="flex gap-3">
-          <button onClick={handleExport} className="rounded-md border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50">
+          <button onClick={handleExport} className="rounded-md border border-line-strong px-3 py-1.5 text-sm text-ink-soft hover:bg-surface-muted">
             Export
           </button>
-          <button onClick={() => importInput.current?.click()} className="rounded-md border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50">
+          <button onClick={() => importInput.current?.click()} className="rounded-md border border-line-strong px-3 py-1.5 text-sm text-ink-soft hover:bg-surface-muted">
             Import
           </button>
           <input

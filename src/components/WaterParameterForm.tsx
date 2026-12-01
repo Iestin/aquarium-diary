@@ -1,121 +1,71 @@
 import React, { useState } from 'react';
-import type { WaterType } from '@/types';
-import { nowLocalInputValue } from '@/db';
+import { WATER_PARAMETER_KEYS, type WaterParameter, type WaterType } from '@/types';
+import { nowLocalInputValue, toLocalInputValue } from '@/db';
 import { PARAMETERS_BY_WATER_TYPE, PARAMETER_INFO } from '@/waterParameters';
+import { inputClass, labelClass } from './formStyles';
+import FormButtons from './FormButtons';
 
-
-export interface WaterParameterFormData {
-  loggedAt: string;
-  comment: string;
-  ph: string;
-  ammonia: string;
-  nitrite: string;
-  nitrate: string;
-  gh: string;
-  kh: string;
-  temperature: string;
-  salinity: string;
-  calcium: string;
-  alkalinity: string;
-  magnesium: string;
-}
+export type WaterParameterFormData = { loggedAt: string; comment: string } & Record<string, string>;
 
 interface WaterParameterFormProps {
   waterType: WaterType;
+  /** Existing test to edit; omit to log a new one. */
+  initialValues?: WaterParameter;
   onSubmit: (data: WaterParameterFormData) => void;
   onCancel: () => void;
 }
 
-const EMPTY_FIELDS = {
-  ph: '', ammonia: '', nitrite: '', nitrate: '',
-  gh: '', kh: '', temperature: '', salinity: '',
-  calcium: '', alkalinity: '', magnesium: '',
-};
+export default function WaterParameterForm({ waterType, initialValues, onSubmit, onCancel }: WaterParameterFormProps) {
+  const [loggedAt, setLoggedAt] = useState(initialValues ? toLocalInputValue(initialValues.loggedAt) : nowLocalInputValue());
+  const [comment, setComment] = useState(initialValues?.comment ?? '');
+  const [fields, setFields] = useState<Record<string, string>>(() =>
+    Object.fromEntries(WATER_PARAMETER_KEYS.map((key) => [key, initialValues?.[key]?.toString() ?? ''])),
+  );
 
-export default function WaterParameterForm({ waterType, onSubmit, onCancel }: WaterParameterFormProps) {
-  const [loggedAt, setLoggedAt] = useState(nowLocalInputValue());
-  const [comment, setComment] = useState('');
-  const [fields, setFields] = useState<Record<string, string>>(EMPTY_FIELDS);
-
-  const params = PARAMETERS_BY_WATER_TYPE[waterType];
-
-  function handleFieldChange(key: string, value: string) {
-    setFields((prev) => ({ ...prev, [key]: value }));
-  }
+  // When editing, also show parameters the test has even if this water type doesn't list them.
+  const params = [
+    ...PARAMETERS_BY_WATER_TYPE[waterType],
+    ...WATER_PARAMETER_KEYS.filter((k) => !PARAMETERS_BY_WATER_TYPE[waterType].includes(k) && fields[k] !== ''),
+  ];
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    onSubmit({
-      loggedAt,
-      comment,
-      ...EMPTY_FIELDS,
-      ...fields,
-    });
+    onSubmit({ ...fields, loggedAt, comment });
   }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <label htmlFor="loggedAt" className="block text-sm font-medium text-gray-700">
-          Date &amp; Time
-        </label>
-        <input
-          type="datetime-local"
-          id="loggedAt"
-          value={loggedAt}
-          onChange={(e) => setLoggedAt(e.target.value)}
-          className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500"
-          required
-        />
+        <label htmlFor="loggedAt" className={labelClass}>Date &amp; Time</label>
+        <input type="datetime-local" id="loggedAt" value={loggedAt} onChange={(e) => setLoggedAt(e.target.value)} className={inputClass} required />
       </div>
 
       <div className="grid grid-cols-2 gap-4">
         {params.map((key) => (
           <div key={key}>
-            <label htmlFor={`param-${key}`} className="block text-sm font-medium text-gray-700">
+            <label htmlFor={`param-${key}`} className={labelClass}>
               {PARAMETER_INFO[key].label}{PARAMETER_INFO[key].unit && ` (${PARAMETER_INFO[key].unit})`}
             </label>
             <input
               type="number"
               id={`param-${key}`}
               value={fields[key]}
-              onChange={(e) => handleFieldChange(key, e.target.value)}
+              onChange={(e) => setFields((prev) => ({ ...prev, [key]: e.target.value }))}
               step="any"
               min="0"
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500"
+              inputMode="decimal"
+              className={inputClass}
             />
           </div>
         ))}
       </div>
 
       <div>
-        <label htmlFor="comment" className="block text-sm font-medium text-gray-700">
-          Comment
-        </label>
-        <textarea
-          id="comment"
-          value={comment}
-          onChange={(e) => setComment(e.target.value)}
-          rows={3}
-          className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500"
-        />
+        <label htmlFor="comment" className={labelClass}>Comment</label>
+        <textarea id="comment" value={comment} onChange={(e) => setComment(e.target.value)} rows={2} className={inputClass} />
       </div>
 
-      <div className="flex justify-end space-x-3">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-        >
-          Cancel
-        </button>
-        <button
-          type="submit"
-          className="rounded-md border border-transparent bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-        >
-          Save Test
-        </button>
-      </div>
+      <FormButtons submitLabel={initialValues ? 'Save' : 'Save Test'} onCancel={onCancel} />
     </form>
   );
 }
