@@ -92,7 +92,11 @@ export async function saveTank(data: Omit<Tank, 'id'>, id?: number): Promise<voi
 }
 
 /** Adds livestock to a tank, or updates it when `id` is given. Throws DuplicateNameError if the tank already has that name. */
-export async function saveLivestock(tankId: number, data: { name: string; count: number }, id?: number): Promise<void> {
+export async function saveLivestock(
+  tankId: number,
+  data: { name: string; count: number; countIsEstimate: boolean },
+  id?: number,
+): Promise<void> {
   await db.transaction('rw', db.livestock, async () => {
     const existing = await db.livestock.where({ tankId, name: data.name }).first();
     if (existing && existing.id !== id) throw new DuplicateNameError();

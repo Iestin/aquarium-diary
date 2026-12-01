@@ -14,6 +14,8 @@ export interface Livestock {
   tankId: number;
   name: string;
   count: number;
+  /** True when `count` is a rough guess (snails, shrimp…). Missing = exact. */
+  countIsEstimate?: boolean;
   createdAt: string;
 }
 
