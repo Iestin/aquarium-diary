@@ -4,6 +4,7 @@ import {
   type AdditiveDose,
   type DeathEvent,
   type FilterCleaning,
+  type LivestockChange,
   type MedicalEvent,
   type Livestock,
   type Tank,
@@ -20,6 +21,7 @@ class AquariumDatabase extends Dexie {
   additiveDoses!: Table<AdditiveDose, number>;
   filterCleanings!: Table<FilterCleaning, number>;
   medicalEvents!: Table<MedicalEvent, number>;
+  livestockChanges!: Table<LivestockChange, number>;
 
   constructor() {
     super('aquarium-diary');
@@ -45,6 +47,9 @@ class AquariumDatabase extends Dexie {
     this.version(4).stores({
       medicalEvents: '++id, tankId, occurredAt',
     });
+    this.version(5).stores({
+      livestockChanges: '++id, tankId, changedAt',
+    });
   }
 }
 
@@ -58,6 +63,7 @@ const TANK_CHILD_TABLES = [
   db.additiveDoses,
   db.filterCleanings,
   db.medicalEvents,
+  db.livestockChanges,
 ];
 
 /** A date as a `datetime-local` input value in local time, e.g. "2026-12-01T09:30". */
@@ -91,17 +97,51 @@ export async function saveTank(data: Omit<Tank, 'id'>, id?: number): Promise<voi
   });
 }
 
-/** Adds livestock to a tank, or updates it when `id` is given. Throws DuplicateNameError if the tank already has that name. */
+/**
+ * Adds livestock to a tank, or updates it when `id` is given, and records the count change for
+ * the species' history. Renaming also renames the species in its past log entries so its
+ * history stays attached. Throws DuplicateNameError if the tank already has that name.
+ */
 export async function saveLivestock(
   tankId: number,
   data: { name: string; count: number; countIsEstimate: boolean },
   id?: number,
 ): Promise<void> {
-  await db.transaction('rw', db.livestock, async () => {
-    const existing = await db.livestock.where({ tankId, name: data.name }).first();
-    if (existing && existing.id !== id) throw new DuplicateNameError();
-    if (id === undefined) await db.livestock.add({ ...data, tankId, createdAt: new Date().toISOString() });
-    else await db.livestock.update(id, data);
+  const tables = [db.livestock, db.livestockChanges, db.deathEvents, db.medicalEvents];
+  await db.transaction('rw', tables, async () => {
+    const duplicate = await db.livestock.where({ tankId, name: data.name }).first();
+    if (duplicate && duplicate.id !== id) throw new DuplicateNameError();
+    const changedAt = new Date().toISOString();
+
+    if (id === undefined) {
+      await db.livestock.add({ ...data, tankId, createdAt: changedAt });
+      await db.livestockChanges.add({ tankId, speciesName: data.name, changedAt, toCount: data.count, toIsEstimate: data.countIsEstimate });
+      return;
+    }
+
+    const before = await db.livestock.get(id);
+    if (!before) return;
+    await db.livestock.update(id, data);
+
+    if (before.name !== data.name) {
+      const rename = { speciesName: data.name };
+      const isOldName = (r: { speciesName?: string }) => r.speciesName === before.name;
+      await db.deathEvents.where('tankId').equals(tankId).filter(isOldName).modify(rename);
+      await db.medicalEvents.where('tankId').equals(tankId).filter(isOldName).modify(rename);
+      await db.livestockChanges.where('tankId').equals(tankId).filter(isOldName).modify(rename);
+    }
+    const wasEstimate = before.countIsEstimate ?? false;
+    if (before.count !== data.count || wasEstimate !== data.countIsEstimate) {
+      await db.livestockChanges.add({
+        tankId,
+        speciesName: data.name,
+        changedAt,
+        fromCount: before.count,
+        fromIsEstimate: wasEstimate,
+        toCount: data.count,
+        toIsEstimate: data.countIsEstimate,
+      });
+    }
   });
 }
 
@@ -184,9 +224,9 @@ export function parseWaterParameterFields(
 
 // ---- Backup -------------------------------------------------------------
 
-const BACKUP_FORMAT_VERSION = 3;
+const BACKUP_FORMAT_VERSION = 4;
 /** Older backups simply lack the tables added since; they import as empty. */
-const READABLE_BACKUP_VERSIONS = [1, 2, 3];
+const READABLE_BACKUP_VERSIONS = [1, 2, 3, 4];
 
 export interface Backup {
   format: 'aquarium-diary';
@@ -200,6 +240,7 @@ export interface Backup {
   additiveDoses: AdditiveDose[];
   filterCleanings: FilterCleaning[];
   medicalEvents: MedicalEvent[];
+  livestockChanges: LivestockChange[];
 }
 
 export async function exportBackup(): Promise<Backup> {
@@ -215,6 +256,7 @@ export async function exportBackup(): Promise<Backup> {
     additiveDoses: await db.additiveDoses.toArray(),
     filterCleanings: await db.filterCleanings.toArray(),
     medicalEvents: await db.medicalEvents.toArray(),
+    livestockChanges: await db.livestockChanges.toArray(),
   }));
 }
 
@@ -234,6 +276,7 @@ export async function importBackup(data: unknown): Promise<void> {
     await db.additiveDoses.bulkAdd(backup.additiveDoses ?? []);
     await db.filterCleanings.bulkAdd(backup.filterCleanings ?? []);
     await db.medicalEvents.bulkAdd(backup.medicalEvents ?? []);
+    await db.livestockChanges.bulkAdd(backup.livestockChanges ?? []);
   });
 }
 

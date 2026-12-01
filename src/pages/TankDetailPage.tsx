@@ -7,6 +7,7 @@ import { buildTimeline, deleteLog, LOG_KINDS, saveLog as saveLogRecord, LOG_KIND
 import TankForm, { type TankFormData } from '@/components/TankForm';
 import LivestockForm, { type LivestockFormData } from '@/components/LivestockForm';
 import LivestockList from '@/components/LivestockList';
+import SpeciesHistory from '@/components/SpeciesHistory';
 import WaterParameterForm, { type WaterParameterFormData } from '@/components/WaterParameterForm';
 import WaterChangeForm, { type WaterChangeFormData } from '@/components/WaterChangeForm';
 import AdditiveForm, { type AdditiveFormData } from '@/components/AdditiveForm';
@@ -37,6 +38,7 @@ type TabId = (typeof TABS)[number]['id'];
 type Sheet =
   | { type: 'pickLog' }
   | { type: 'log'; kind: LogKind; editing?: LogRecord }
+  | { type: 'species'; livestockId: number }
   | { type: 'livestock'; editing?: Livestock }
   | { type: 'tank' };
 
@@ -96,8 +98,11 @@ export default function TankDetailPage() {
 
   async function handleLivestockSubmit(formData: LivestockFormData) {
     try {
-      await saveLivestock(tankId, formData, sheet?.type === 'livestock' ? sheet.editing?.id : undefined);
-      closeSheet();
+      const editingId = sheet?.type === 'livestock' ? sheet.editing?.id : undefined;
+      await saveLivestock(tankId, formData, editingId);
+      // After an edit, go back to that species' history; after adding, just close.
+      if (editingId !== undefined) setSheet({ type: 'species', livestockId: editingId });
+      else closeSheet();
     } catch (err) {
       setError(err instanceof DuplicateNameError ? `"${formData.name}" is already in this tank. Edit its count instead.` : 'Failed to save livestock.');
       closeSheet();
@@ -288,6 +293,20 @@ export default function TankDetailPage() {
             )}
           </BottomSheet>
         );
+      case 'species': {
+        // Look the species up live so the sheet reflects edits and automatic count changes.
+        const item = livestock?.find((l) => l.id === sheet.livestockId);
+        if (!item) return null;
+        return (
+          <BottomSheet title={item.name} onClose={closeSheet}>
+            <SpeciesHistory
+              item={item}
+              onEdit={() => setSheet({ type: 'livestock', editing: item })}
+              onEditLog={(entry) => setSheet({ type: 'log', kind: entry.kind, editing: entry } as Sheet)}
+            />
+          </BottomSheet>
+        );
+      }
       case 'livestock':
         return (
           <BottomSheet title={sheet.editing ? `Edit ${sheet.editing.name}` : 'Add livestock'} onClose={closeSheet}>
@@ -368,7 +387,7 @@ export default function TankDetailPage() {
           {tab === 'livestock' && (
             <LivestockList
               livestock={livestock ?? []}
-              onEdit={(item) => setSheet({ type: 'livestock', editing: item })}
+              onSelect={(item) => setSheet({ type: 'species', livestockId: item.id! })}
             />
           )}
         </div>

@@ -84,3 +84,20 @@ export interface MedicalEvent {
   count?: number;
   comment?: string;
 }
+
+/**
+ * A manual change to a species' count (adding it, or editing its count), for its history.
+ * Deaths and births change counts too, but those show in the history as their own entries.
+ * Matched to livestock by tank + species name.
+ */
+export interface LivestockChange {
+  id?: number;
+  tankId: number;
+  speciesName: string;
+  changedAt: string;
+  /** Missing when the species was just added. */
+  fromCount?: number;
+  fromIsEstimate?: boolean;
+  toCount: number;
+  toIsEstimate: boolean;
+}
