@@ -1,50 +1,17 @@
-import React, { useState, useEffect } from 'react';
-import AdditiveForm from './components/AdditiveForm';
-import AdditiveHistory from './components/AdditiveHistory';
-import { AdditiveLogEntry } from './types';
+import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
+import TanksPage from './pages/TanksPage';
+import TankDetailPage from './pages/TankDetailPage';
 
-const App: React.FC = () => {
-  const [additives, setAdditives] = useState<AdditiveLogEntry[]>([]);
-  const [selectedTank, setSelectedTank] = useState<string>('');
-
-  useEffect(() => {
-    const savedAdditives = localStorage.getItem('additiveLogs');
-    if (savedAdditives) {
-      setAdditives(JSON.parse(savedAdditives));
-    }
-  }, []);
-
-  useEffect(() => {
-    localStorage.setItem('additiveLogs', JSON.stringify(additives));
-  }, [additives]);
-
-  const handleAddAdditive = (newAdditive: Omit<AdditiveLogEntry, 'id'>) => {
-    const additive: AdditiveLogEntry = {
-      ...newAdditive,
-      id: Date.now().toString(),
-    };
-    setAdditives(prev => [...prev, additive]);
-  };
-
-  const handleTankSelect = (tankName: string) => {
-    setSelectedTank(tankName);
-  };
-
+// Hash routing (#/tanks/3) because the Capacitor WebView serves static files
+// and can't fall back to index.html for deep links.
+export default function App() {
   return (
-    <div className="app">
-      <h1>Additive Log</h1>
-      <AdditiveForm
-        onSubmit={handleAddAdditive}
-        onTankSelect={handleTankSelect}
-        selectedTank={selectedTank}
-      />
-      <AdditiveHistory
-        additives={additives}
-        selectedTank={selectedTank}
-        onTankSelect={handleTankSelect}
-      />
-    </div>
+    <HashRouter>
+      <Routes>
+        <Route path="/" element={<TanksPage />} />
+        <Route path="/tanks/:id" element={<TankDetailPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </HashRouter>
   );
-};
-
-export default App;
+}

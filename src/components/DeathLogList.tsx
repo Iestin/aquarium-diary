@@ -1,7 +1,5 @@
-'use client';
-
 import { format } from 'date-fns';
-import { DeathEvent } from '@/types';
+import type { DeathEvent } from '@/types';
 
 interface DeathLogListProps {
   events: DeathEvent[];

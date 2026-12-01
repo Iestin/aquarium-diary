@@ -1,19 +1,8 @@
-# dependencies
 node_modules/
+dist/
+.DS_Store
 
-# next.js
+# old Next.js/Prisma leftovers, in case they're still on disk
 .next/
-out/
-
-# env files — copy .env.example → .env locally
+prisma/
 .env
-.env.local
-.env*.local
-
-# database
-prisma/dev.db
-prisma/dev.db-journal
-
-# build artifacts
-tsconfig.tsbuildinfo
-next-env.d.ts

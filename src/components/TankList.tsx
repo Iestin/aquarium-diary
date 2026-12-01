@@ -1,7 +1,5 @@
-'use client';
-
-import Link from 'next/link';
-import { Tank } from '@/types';
+import { Link } from 'react-router-dom';
+import type { Tank } from '@/types';
 
 interface TankListProps {
   tanks: Tank[];
@@ -31,7 +29,7 @@ export default function TankList({ tanks, onEdit, onDelete }: TankListProps) {
           key={tank.id}
           className="flex items-center justify-between rounded-lg border border-gray-200 bg-white p-4 shadow-sm"
         >
-          <Link href={`/tanks/${tank.id}`} className="min-w-0 flex-1">
+          <Link to={`/tanks/${tank.id}`} className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
               <span className="font-medium text-gray-900">{tank.name}</span>
               <span

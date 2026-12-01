@@ -1,8 +1,49 @@
-export interface AdditiveLogEntry {
-  id: string;
-  tank: string;
+// All dates are ISO 8601 strings so a backup is plain JSON.
+
+export type WaterType = 'Fresh' | 'Brackish' | 'Salt';
+
+export interface Tank {
+  id?: number;
   name: string;
-  amount: string;
-  date: string;
-  comment: string;
+  description?: string;
+  waterType: WaterType;
+}
+
+export interface Livestock {
+  id?: number;
+  tankId: number;
+  name: string;
+  count: number;
+  createdAt: string;
+}
+
+export const WATER_PARAMETER_KEYS = [
+  'ph', 'temperature', 'ammonia', 'nitrite', 'nitrate', 'gh', 'kh',
+  'salinity', 'calcium', 'alkalinity', 'magnesium',
+] as const;
+
+export type WaterParameterKey = (typeof WATER_PARAMETER_KEYS)[number];
+
+export type WaterParameter = {
+  id?: number;
+  tankId: number;
+  loggedAt: string;
+  comment?: string;
+} & Partial<Record<WaterParameterKey, number>>;
+
+export interface DeathEvent {
+  id?: number;
+  tankId: number;
+  speciesName: string;
+  count: number;
+  description?: string;
+  createdAt: string;
+}
+
+export interface WaterChange {
+  id?: number;
+  tankId: number;
+  percentage: number;
+  dateTime: string;
+  comment?: string;
 }

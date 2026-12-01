@@ -1,12 +1,10 @@
-'use client';
-
 import React, { useState } from 'react';
-import { Tank } from '@/types';
+import type { Tank, WaterType } from '@/types';
 
 export interface TankFormData {
   name: string;
   description: string;
-  waterType: string;
+  waterType: WaterType;
 }
 
 interface TankFormProps {
@@ -18,14 +16,14 @@ interface TankFormProps {
 const TankForm: React.FC<TankFormProps> = ({ initialValues, onSubmit, onCancel }) => {
   const [name, setName] = useState(initialValues?.name || '');
   const [description, setDescription] = useState(initialValues?.description ?? '');
-  const [waterType, setWaterType] = useState(initialValues?.waterType || 'Fresh');
+  const [waterType, setWaterType] = useState<WaterType>(initialValues?.waterType ?? 'Fresh');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
     
     onSubmit({
-      name,
+      name: name.trim(),
       description,
       waterType,
     });
@@ -67,7 +65,7 @@ const TankForm: React.FC<TankFormProps> = ({ initialValues, onSubmit, onCancel }
         <select
           id="waterType"
           value={waterType}
-          onChange={(e) => setWaterType(e.target.value)}
+          onChange={(e) => setWaterType(e.target.value as WaterType)}
           className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
           required
         >

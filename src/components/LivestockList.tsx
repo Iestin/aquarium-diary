@@ -1,5 +1,3 @@
-'use client';
-
 import { Livestock } from '@/types';
 
 interface LivestockListProps {

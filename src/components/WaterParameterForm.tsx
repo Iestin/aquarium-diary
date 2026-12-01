@@ -1,5 +1,3 @@
-'use client';
-
 import React, { useState } from 'react';
 
 const PARAMS_BY_WATER_TYPE: Record<string, string[]> = {

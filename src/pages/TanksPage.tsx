@@ -1,0 +1,133 @@
+import { useRef, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import type { Tank } from '@/types';
+import { db, deleteTank, DuplicateNameError, exportBackup, importBackup, saveTank } from '@/db';
+import TankForm, { type TankFormData } from '@/components/TankForm';
+import TankList from '@/components/TankList';
+import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
+
+export default function TanksPage() {
+  // useLiveQuery re-runs the query whenever the tables it read from change,
+  // so the list updates after every add/edit/delete without manual refetching.
+  const tanks = useLiveQuery(() => db.tanks.orderBy('name').toArray());
+
+  const [error, setError] = useState<string | null>(null);
+  const [showForm, setShowForm] = useState(false);
+  const [editingTank, setEditingTank] = useState<Tank | null>(null);
+  const [deletingTank, setDeletingTank] = useState<Tank | null>(null);
+  const importInput = useRef<HTMLInputElement>(null);
+
+  async function handleSave(formData: TankFormData) {
+    try {
+      await saveTank(formData, editingTank?.id);
+      setShowForm(false);
+      setEditingTank(null);
+    } catch (err) {
+      setError(err instanceof DuplicateNameError ? `A tank called "${formData.name}" already exists.` : 'Failed to save tank.');
+    }
+  }
+
+  async function handleDelete() {
+    if (deletingTank?.id === undefined) return;
+    await deleteTank(deletingTank.id);
+    setDeletingTank(null);
+  }
+
+  async function handleExport() {
+    const backup = await exportBackup();
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `aquarium-diary-${backup.exportedAt.slice(0, 10)}.json`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+  }
+
+  async function handleImport(file: File) {
+    if (!confirm('Importing replaces ALL current data with the backup. Continue?')) return;
+    try {
+      await importBackup(JSON.parse(await file.text()));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Import failed.');
+    }
+  }
+
+  return (
+    <main className="mx-auto max-w-2xl px-4 py-8">
+      <div className="mb-6 flex items-center justify-between">
+        <h1 className="text-2xl font-bold text-gray-900">My Tanks</h1>
+        {!showForm && !editingTank && (
+          <button
+            onClick={() => setShowForm(true)}
+            className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+          >
+            Add Tank
+          </button>
+        )}
+      </div>
+
+      {error && (
+        <div className="mb-4 rounded-md bg-red-50 p-3 text-sm text-red-700">
+          {error}
+          <button onClick={() => setError(null)} className="ml-2 font-medium underline">
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {(showForm || editingTank) && (
+        <div className="mb-6 rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
+          <h2 className="mb-4 text-lg font-semibold text-gray-800">{editingTank ? 'Edit Tank' : 'New Tank'}</h2>
+          <TankForm
+            initialValues={editingTank ?? undefined}
+            onSubmit={handleSave}
+            onCancel={() => {
+              setShowForm(false);
+              setEditingTank(null);
+            }}
+          />
+        </div>
+      )}
+
+      {tanks === undefined ? (
+        <p className="text-center text-gray-500">Loading tanks…</p>
+      ) : (
+        <TankList
+          tanks={tanks}
+          onEdit={(tank) => {
+            setEditingTank(tank);
+            setShowForm(false);
+          }}
+          onDelete={setDeletingTank}
+        />
+      )}
+
+      <section className="mt-12 border-t border-gray-200 pt-6">
+        <h2 className="mb-3 text-sm font-semibold text-gray-700">Backup</h2>
+        <div className="flex gap-3">
+          <button onClick={handleExport} className="rounded-md border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50">
+            Export
+          </button>
+          <button onClick={() => importInput.current?.click()} className="rounded-md border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50">
+            Import
+          </button>
+          <input
+            ref={importInput}
+            type="file"
+            accept="application/json,.json"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) handleImport(file);
+              e.target.value = '';
+            }}
+          />
+        </div>
+      </section>
+
+      {deletingTank && (
+        <DeleteConfirmDialog tankName={deletingTank.name} onConfirm={handleDelete} onCancel={() => setDeletingTank(null)} />
+      )}
+    </main>
+  );
+}

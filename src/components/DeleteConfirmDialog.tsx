@@ -1,5 +1,3 @@
-'use client';
-
 interface DeleteConfirmDialogProps {
   tankName: string;
   onConfirm: () => void;

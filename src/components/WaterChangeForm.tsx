@@ -1,5 +1,3 @@
-'use client';
-
 import React, { useState } from 'react';
 
 const nowLocalDateTimeString = () => {
@@ -8,7 +6,7 @@ const nowLocalDateTimeString = () => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
-interface WaterChangeFormData {
+export interface WaterChangeFormData {
   percentage: string;
   dateTime: string;
   comment?: string;

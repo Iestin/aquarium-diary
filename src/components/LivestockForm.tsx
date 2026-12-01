@@ -1,7 +1,5 @@
-'use client';
-
 import React, { useState } from 'react';
-import { Livestock } from '@/types';
+import type { Livestock } from '@/types';
 
 export interface LivestockFormData {
   name: string;
@@ -23,7 +21,7 @@ const LivestockForm: React.FC<LivestockFormProps> = ({ initialValues, onSubmit, 
     if (!name.trim() || !count) return;
 
     onSubmit({
-      name,
+      name: name.trim(),
       count: parseInt(count, 10),
     });
   };

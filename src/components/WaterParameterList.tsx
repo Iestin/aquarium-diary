@@ -1,7 +1,5 @@
-'use client';
-
 import { format } from 'date-fns';
-import { WaterParameter } from '@/types';
+import { WATER_PARAMETER_KEYS, type WaterParameter } from '@/types';
 
 const PARAM_LABELS: Record<string, string> = {
   ph: 'pH',
@@ -17,7 +15,7 @@ const PARAM_LABELS: Record<string, string> = {
   magnesium: 'Magnesium',
 };
 
-const FLOAT_FIELDS = Object.keys(PARAM_LABELS) as (keyof WaterParameter)[];
+const FLOAT_FIELDS = WATER_PARAMETER_KEYS;
 
 interface WaterParameterListProps {
   entries: WaterParameter[];
@@ -46,7 +44,7 @@ export default function WaterParameterList({ entries }: WaterParameterListProps)
           >
             <div className="mb-2 flex items-center justify-between">
               <span className="text-sm font-semibold text-gray-700">
-                {format(new Date(entry.loggedAt ?? entry.createdAt), 'PPp')}
+                {format(new Date(entry.loggedAt), 'PPp')}
               </span>
             </div>
 

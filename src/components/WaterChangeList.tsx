@@ -1,8 +1,5 @@
-'use client';
-
 import { format } from 'date-fns';
-import { WaterChange } from '@/types/waterChange';
-import Link from 'next/link';
+import { WaterChange } from '@/types';
 
 interface WaterChangeListProps {
   entries: WaterChange[];
@@ -28,12 +25,6 @@ export default function WaterChangeList({ entries }: WaterChangeListProps) {
             <span className="text-sm font-semibold text-gray-700">
               {format(new Date(entry.dateTime), 'PPp')}
             </span>
-            <Link
-              href={`/tanks/${entry.tankId}/water-changes/${entry.id}`}
-              className="inline-flex items-center rounded-md border border-transparent bg-blue-600 px-2 py-1 text-sm font-medium text-white"
-            >
-              View Details
-            </Link>
           </div>
 
           <div className="flex flex-wrap gap-2">
