@@ -36,7 +36,20 @@ cd android && ./gradlew assembleDebug
 ```
 
 Or run it straight on a connected phone with `npx cap run android`.
-CI runs the tests and builds the same debug APK on every push; download it from the run's artifacts.
+
+## Install from GitHub
+
+Every push to `main` publishes a signed APK as a [release](https://github.com/Iestin/aquarium-diary/releases/latest).
+On the phone, sign in to GitHub in the browser, open that page and download `aquarium-diary.apk`.
+Each release installs over the previous one and keeps the app's data.
+
+Releases are signed with a permanent key that lives outside the repo, in `~/.android-keys/aquarium-diary/`
+on the development Mac and in the repo's `ANDROID_KEYSTORE_BASE64` / `ANDROID_KEYSTORE_PASSWORD` secrets.
+**Keep a copy of that folder.** Without the key, a new build can't update the installed app: it would have
+to be uninstalled first, which deletes its data (export a backup before doing that).
+
+Pushes to other branches build an unsigned-for-release debug APK instead, attached to the workflow run.
+Debug and release builds are signed differently, so one can't be installed over the other.
 
 ## Where things live
 

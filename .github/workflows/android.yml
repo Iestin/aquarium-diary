@@ -7,6 +7,12 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # to publish the release
+    env:
+      # Releases are only published from main, and only once the signing key is set up as a secret.
+      PUBLISH_RELEASE: ${{ github.ref == 'refs/heads/main' && secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+      VERSION_NAME: 1.0.${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
 
@@ -28,11 +34,38 @@ jobs:
 
       - run: npx cap sync android
 
+      # Other branches: a debug APK attached to the run, for trying a change out.
       - name: Build debug APK
+        if: env.PUBLISH_RELEASE != 'true'
         working-directory: android
         run: ./gradlew assembleDebug
 
       - uses: actions/upload-artifact@v4
+        if: env.PUBLISH_RELEASE != 'true'
         with:
           name: aquarium-diary-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      # main: an APK signed with the permanent key, published as a GitHub release.
+      - name: Build signed release APK
+        if: env.PUBLISH_RELEASE == 'true'
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/release.keystore
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
+          ./gradlew assembleRelease -PversionCode=${{ github.run_number }} -PversionName="$VERSION_NAME"
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/aquarium-diary.apk"
+          rm "$ANDROID_KEYSTORE_PATH"
+
+      - name: Publish release
+        if: env.PUBLISH_RELEASE == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$VERSION_NAME" "$RUNNER_TEMP/aquarium-diary.apk" \
+            --title "Aquarium Diary $VERSION_NAME" \
+            --notes "$(git log -1 --pretty=%s)" \
+            --target "$GITHUB_SHA" --latest
