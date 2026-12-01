@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { MEDICAL_TYPES, type MedicalEvent, type MedicalType } from '@/types';
-import { nowLocalInputValue, toLocalInputValue } from '@/db';
+import { nowLocalInputValue, toLocalInputValue } from '@/dates';
 import { MEDICAL_TYPE_ICONS, MEDICAL_TYPE_LABELS } from '@/timeline';
 import { inputClass, labelClass } from './formStyles';
 import FormButtons from './FormButtons';

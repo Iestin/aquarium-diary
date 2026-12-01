@@ -1,8 +1,9 @@
 node_modules/
 dist/
 .DS_Store
+*.tsbuildinfo
 
-# old Next.js/Prisma leftovers, in case they're still on disk
+# Leftovers from the old Next.js/Prisma version, if still on disk
 .next/
 prisma/
 .env

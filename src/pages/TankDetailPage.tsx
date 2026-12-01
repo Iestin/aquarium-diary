@@ -2,8 +2,10 @@ import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { Livestock } from '@/types';
-import { db, deleteTank, DuplicateNameError, localInputToIso, parseWaterParameterFields, saveLivestock, saveTank } from '@/db';
-import { buildTimeline, deleteLog, LOG_KINDS, saveLog as saveLogRecord, LOG_KIND_INFO, type LogKind, type LogRecord } from '@/timeline';
+import { db, deleteTank, DuplicateNameError, saveLivestock, saveTank } from '@/db';
+import { localInputToIso } from '@/dates';
+import { buildTimeline, deleteLog, LOG_KINDS, LOG_KIND_INFO, saveLog as saveLogRecord, type LogKind, type LogRecord } from '@/timeline';
+import { parseWaterParameterFields } from '@/waterParameters';
 import TankForm, { type TankFormData } from '@/components/TankForm';
 import LivestockForm, { type LivestockFormData } from '@/components/LivestockForm';
 import LivestockList from '@/components/LivestockList';
@@ -55,9 +57,14 @@ export default function TankDetailPage() {
   const tab: TabId = TABS.some((t) => t.id === searchParams.get('tab')) ? (searchParams.get('tab') as TabId) : 'log';
 
   // `null` = looked up and not found; `undefined` = still loading.
-  const tank = useLiveQuery(async () => (await db.tanks.get(tankId)) ?? null, [tankId]);
-  const livestock = useLiveQuery(() => db.livestock.where('tankId').equals(tankId).sortBy('name'), [tankId]);
+  // A non-numeric id in the URL can't be a key, so it counts as not found.
+  const tank = useLiveQuery(async () => (Number.isInteger(tankId) ? ((await db.tanks.get(tankId)) ?? null) : null), [tankId]);
+  const livestock = useLiveQuery(
+    () => (Number.isInteger(tankId) ? db.livestock.where('tankId').equals(tankId).sortBy('name') : []),
+    [tankId],
+  );
   const logs = useLiveQuery(async () => {
+    if (!Number.isInteger(tankId)) return null;
     const [waterParameters, waterChanges, additiveDoses, filterCleanings, deathEvents, medicalEvents] = await Promise.all([
       db.waterParameters.where('tankId').equals(tankId).toArray(),
       db.waterChanges.where('tankId').equals(tankId).toArray(),
@@ -77,7 +84,21 @@ export default function TankDetailPage() {
 
   /** Adds a new log, or replaces the one being edited. Deaths and births also update livestock counts. */
   async function saveLog(log: LogRecord) {
-    await saveLogRecord(log, editingLog);
+    try {
+      await saveLogRecord(log, editingLog);
+    } catch {
+      setError('Failed to save the entry.');
+    }
+    closeSheet();
+  }
+
+  async function handleDeleteLog(log: LogRecord) {
+    if (!confirm(`Delete this ${LOG_KIND_INFO[log.kind].label.toLowerCase()} entry?`)) return;
+    try {
+      await deleteLog(log);
+    } catch {
+      setError('Failed to delete the entry.');
+    }
     closeSheet();
   }
 
@@ -164,7 +185,7 @@ export default function TankDetailPage() {
   }
 
   if (tank === undefined || logs === undefined) return <p className="p-8 text-center text-ink-muted">Loading…</p>;
-  if (tank === null) {
+  if (tank === null || logs === null) {
     return (
       <main className="p-8 text-center">
         <p className="text-ink-soft">Tank not found.</p>
@@ -280,12 +301,7 @@ export default function TankDetailPage() {
             {renderLogForm(sheet.kind)}
             {sheet.editing && (
               <button
-                onClick={async () => {
-                  if (confirm(`Delete this ${LOG_KIND_INFO[sheet.kind].label.toLowerCase()} entry?`)) {
-                    await deleteLog(sheet.editing!);
-                    closeSheet();
-                  }
-                }}
+                onClick={() => handleDeleteLog(sheet.editing!)}
                 className={dangerButtonClass}
               >
                 Delete entry
@@ -302,7 +318,7 @@ export default function TankDetailPage() {
             <SpeciesHistory
               item={item}
               onEdit={() => setSheet({ type: 'livestock', editing: item })}
-              onEditLog={(entry) => setSheet({ type: 'log', kind: entry.kind, editing: entry } as Sheet)}
+              onEditLog={(entry) => setSheet({ type: 'log', kind: entry.kind, editing: entry })}
             />
           </BottomSheet>
         );
@@ -375,7 +391,7 @@ export default function TankDetailPage() {
 
         <div className="mt-5">
           {tab === 'log' && (
-            <Timeline entries={timeline} onEdit={(entry) => setSheet({ type: 'log', kind: entry.kind, editing: entry } as Sheet)} />
+            <Timeline entries={timeline} onEdit={(entry) => setSheet({ type: 'log', kind: entry.kind, editing: entry })} />
           )}
 
           {tab === 'graphs' && (

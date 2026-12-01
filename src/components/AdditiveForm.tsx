@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import type { AdditiveDose } from '@/types';
-import { nowLocalInputValue, toLocalInputValue } from '@/db';
+import { nowLocalInputValue, toLocalInputValue } from '@/dates';
 import { inputClass, labelClass } from './formStyles';
 import FormButtons from './FormButtons';
 
-export const ADDITIVE_UNITS = ['ml', 'drops', 'g', 'tablets', 'capsules'];
+const ADDITIVE_UNITS = ['ml', 'drops', 'g', 'tablets', 'capsules'];
 
 export interface AdditiveFormData {
   product: string;

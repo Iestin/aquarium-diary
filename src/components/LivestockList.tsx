@@ -1,4 +1,5 @@
 import type { Livestock } from '@/types';
+import { formatLivestockCount } from '@/livestock';
 
 interface LivestockListProps {
   livestock: Livestock[];
@@ -35,9 +36,3 @@ export default function LivestockList({ livestock, onSelect }: LivestockListProp
     </>
   );
 }
-
-/** "20", or "~20" for an estimated count. */
-export function formatLivestockCount({ count, countIsEstimate }: Pick<Livestock, 'count' | 'countIsEstimate'>): string {
-  return countIsEstimate ? `~${count}` : String(count);
-}
-

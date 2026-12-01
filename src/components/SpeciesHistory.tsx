@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import type { Livestock, LivestockChange } from '@/types';
 import { db } from '@/db';
 import { buildTimeline, LOG_KIND_INFO, medicalTitle, type TimelineEntry } from '@/timeline';
-import { formatLivestockCount } from './LivestockList';
+import { formatLivestockCount, sameSpecies } from '@/livestock';
 import { PencilIcon } from '@/ui/icons';
 
 interface SpeciesHistoryProps {
@@ -34,11 +34,11 @@ function changeTitle(change: LivestockChange): string {
 /** A species' count, an Edit button, and everything that has happened to it, newest first. */
 export default function SpeciesHistory({ item, onEdit, onEditLog }: SpeciesHistoryProps) {
   const history = useLiveQuery(async () => {
-    const sameSpecies = (r: { speciesName?: string }) => r.speciesName?.trim().toLowerCase() === item.name.trim().toLowerCase();
+    const isThisSpecies = (r: { speciesName?: string }) => sameSpecies(r.speciesName, item.name);
     const [changes, deathEvents, medicalEvents] = await Promise.all([
-      db.livestockChanges.where('tankId').equals(item.tankId).filter(sameSpecies).toArray(),
-      db.deathEvents.where('tankId').equals(item.tankId).filter(sameSpecies).toArray(),
-      db.medicalEvents.where('tankId').equals(item.tankId).filter(sameSpecies).toArray(),
+      db.livestockChanges.where('tankId').equals(item.tankId).filter(isThisSpecies).toArray(),
+      db.deathEvents.where('tankId').equals(item.tankId).filter(isThisSpecies).toArray(),
+      db.medicalEvents.where('tankId').equals(item.tankId).filter(isThisSpecies).toArray(),
     ]);
 
     const items: HistoryItem[] = changes.map((c) => ({

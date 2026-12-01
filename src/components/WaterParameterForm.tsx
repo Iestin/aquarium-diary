@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { WATER_PARAMETER_KEYS, type WaterParameter, type WaterType } from '@/types';
-import { nowLocalInputValue, toLocalInputValue } from '@/db';
+import { nowLocalInputValue, toLocalInputValue } from '@/dates';
 import { PARAMETERS_BY_WATER_TYPE, PARAMETER_INFO } from '@/waterParameters';
 import { inputClass, labelClass } from './formStyles';
 import FormButtons from './FormButtons';

@@ -1,4 +1,4 @@
-import type { WaterParameterKey, WaterType } from './types';
+import { WATER_PARAMETER_KEYS, type WaterParameterKey, type WaterType } from './types';
 
 export const PARAMETERS_BY_WATER_TYPE: Record<WaterType, WaterParameterKey[]> = {
   Fresh: ['ph', 'ammonia', 'nitrite', 'nitrate', 'gh', 'kh', 'temperature'],
@@ -26,5 +26,15 @@ export function formatParameterShort(key: WaterParameterKey, value: number): str
   const { short, unit } = PARAMETER_INFO[key];
   // Non-breaking spaces (\u00a0) keep "NO₃ 18 ppm" together when a line wraps.
   return `${short}\u00a0${value}${unit && unit !== '°C' ? `\u00a0${unit}` : unit}`;
+}
+
+/** Converts a water-test form's strings to numbers, dropping fields left blank. */
+export function parseWaterParameterFields(fields: Record<string, string>): Partial<Record<WaterParameterKey, number>> {
+  const parsed: Partial<Record<WaterParameterKey, number>> = {};
+  for (const key of WATER_PARAMETER_KEYS) {
+    const raw = fields[key]?.trim();
+    if (raw) parsed[key] = Number(raw);
+  }
+  return parsed;
 }
 

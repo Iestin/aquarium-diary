@@ -47,7 +47,9 @@ export default function TanksPage() {
     try {
       await importBackup(JSON.parse(await file.text()));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Import failed.');
+      // JSON.parse throws SyntaxError for files that aren't JSON at all.
+      const notABackup = err instanceof SyntaxError || (err instanceof Error && err.message.includes('not an Aquarium Diary backup'));
+      setError(notABackup ? 'This file is not an Aquarium Diary backup.' : 'Import failed. Your existing data was not changed.');
     }
   }
 

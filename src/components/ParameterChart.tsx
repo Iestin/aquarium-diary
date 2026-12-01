@@ -111,8 +111,9 @@ export default function ParameterChart({ tests, waterChanges }: ParameterChartPr
                   domain={['auto', 'auto']}
                   allowDecimals
                 />
-                {changeTimes.map((t) => (
-                  <ReferenceLine key={t} x={t} stroke={colors.marker} strokeDasharray="4 4" ifOverflow="hidden" />
+                {changeTimes.map((t, index) => (
+                  // Index key: two water changes can share the same minute.
+                  <ReferenceLine key={index} x={t} stroke={colors.marker} strokeDasharray="4 4" ifOverflow="hidden" />
                 ))}
                 <Tooltip content={<PointTooltip unit={unit} />} cursor={{ stroke: colors.grid, strokeWidth: 1 }} />
                 <Line

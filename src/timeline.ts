@@ -1,7 +1,8 @@
 import type { AdditiveDose, DeathEvent, FilterCleaning, MedicalEvent, MedicalType, WaterChange, WaterParameter } from './types';
 import { WATER_PARAMETER_KEYS } from './types';
 import type { Table } from 'dexie';
-import { applyLivestockChanges, db } from './db';
+import { db } from './db';
+import { sameSpecies } from './livestock';
 import { formatParameterShort } from './waterParameters';
 
 export const LOG_KINDS = ['waterTest', 'waterChange', 'dose', 'filterCleaning', 'medical', 'death'] as const;
@@ -168,10 +169,47 @@ function tableFor(kind: LogKind): Table<LogRecord['record'], number> {
   return TABLE_BY_KIND[kind] as unknown as Table<LogRecord['record'], number>;
 }
 
+/** How a log changes the tank's livestock: deaths subtract, births add. Null if it doesn't. */
+export function livestockDelta(log: LogRecord): { speciesName: string; delta: number } | null {
+  if (log.kind === 'death') return { speciesName: log.record.speciesName, delta: -log.record.count };
+  if (log.kind === 'medical' && log.record.type === 'birth' && log.record.speciesName && log.record.count) {
+    return { speciesName: log.record.speciesName, delta: log.record.count };
+  }
+  return null;
+}
+
 /**
- * Adds a log, or replaces `previous` when editing, and keeps livestock counts in step
- * (deaths subtract, births add; see applyLivestockChanges).
+ * Updates livestock counts when a log is saved or deleted. `previous` is the entry's old
+ * version (editing or deleting) and `next` the new one (adding or editing). The two are netted
+ * per species first, so editing just the notes of an old death changes nothing. Counts never go
+ * below 0. Only a birth may add a species that isn't in the tank, so undoing a death never
+ * brings back a species you removed. Must run inside a transaction that includes db.livestock.
  */
+async function applyLivestockChanges(tankId: number, previous?: LogRecord, next?: LogRecord): Promise<void> {
+  const net: { name: string; delta: number; fromBirth: boolean }[] = [];
+  const add = (log: LogRecord | undefined, sign: 1 | -1) => {
+    const change = log && livestockDelta(log);
+    if (!change) return;
+    let entry = net.find((n) => sameSpecies(n.name, change.speciesName));
+    if (!entry) net.push((entry = { name: change.speciesName.trim(), delta: 0, fromBirth: false }));
+    entry.delta += change.delta * sign;
+    if (sign === 1 && change.delta > 0) entry.fromBirth = true;
+  };
+  add(previous, -1);
+  add(next, 1);
+
+  for (const { name, delta, fromBirth } of net) {
+    if (delta === 0) continue;
+    const existing = await db.livestock.where('tankId').equals(tankId).filter((item) => sameSpecies(item.name, name)).first();
+    if (existing?.id !== undefined) {
+      await db.livestock.update(existing.id, { count: Math.max(0, existing.count + delta) });
+    } else if (delta > 0 && fromBirth) {
+      await db.livestock.add({ tankId, name, count: delta, createdAt: new Date().toISOString() });
+    }
+  }
+}
+
+/** Adds a log, or replaces `previous` when editing, and keeps livestock counts in step (deaths subtract, births add). */
 export async function saveLog(log: LogRecord, previous?: LogRecord): Promise<void> {
   const table = tableFor(log.kind);
   await db.transaction('rw', table, db.livestock, async () => {

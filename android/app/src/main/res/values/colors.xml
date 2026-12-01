@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shown behind the system bars on phones whose WebView is too old (< 140) for the app to draw
+         edge-to-edge. Matches the top of the header gradient (see sea-top in src/index.css). -->
+    <color name="systemBarFallback">#0891b2</color>
+</resources>

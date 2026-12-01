@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import type { DeathEvent } from '@/types';
-import { nowLocalInputValue, toLocalInputValue } from '@/db';
+import { nowLocalInputValue, toLocalInputValue } from '@/dates';
 import { inputClass, labelClass } from './formStyles';
 import FormButtons from './FormButtons';
 
