@@ -1,6 +1,7 @@
 import type { AdditiveDose, DeathEvent, FilterCleaning, MedicalEvent, MedicalType, WaterChange, WaterParameter } from './types';
 import { WATER_PARAMETER_KEYS } from './types';
-import { db } from './db';
+import type { Table } from 'dexie';
+import { applyLivestockChanges, db } from './db';
 import { formatParameterShort } from './waterParameters';
 
 export const LOG_KINDS = ['waterTest', 'waterChange', 'dose', 'filterCleaning', 'medical', 'death'] as const;
@@ -162,7 +163,32 @@ const TABLE_BY_KIND = {
   death: db.deathEvents,
 } as const;
 
-export async function deleteLog({ kind, record }: LogRecord): Promise<void> {
-  if (record.id !== undefined) await TABLE_BY_KIND[kind].delete(record.id);
+/** The table a log kind is stored in, typed loosely so one function can save any kind. */
+function tableFor(kind: LogKind): Table<LogRecord['record'], number> {
+  return TABLE_BY_KIND[kind] as unknown as Table<LogRecord['record'], number>;
 }
 
+/**
+ * Adds a log, or replaces `previous` when editing, and keeps livestock counts in step
+ * (deaths subtract, births add; see applyLivestockChanges).
+ */
+export async function saveLog(log: LogRecord, previous?: LogRecord): Promise<void> {
+  const table = tableFor(log.kind);
+  await db.transaction('rw', table, db.livestock, async () => {
+    await applyLivestockChanges(log.record.tankId, previous, log);
+    const id = previous?.record.id;
+    // put() replaces the whole record, which also drops fields that were cleared.
+    if (id !== undefined) await table.put({ ...log.record, id });
+    else await table.add(log.record);
+  });
+}
+
+/** Deletes a log and undoes its effect on livestock counts. */
+export async function deleteLog(log: LogRecord): Promise<void> {
+  const id = log.record.id;
+  if (id === undefined) return;
+  await db.transaction('rw', tableFor(log.kind), db.livestock, async () => {
+    await applyLivestockChanges(log.record.tankId, log, undefined);
+    await tableFor(log.kind).delete(id);
+  });
+}

@@ -1,10 +1,9 @@
 import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import type { Table } from 'dexie';
 import type { Livestock } from '@/types';
 import { db, deleteTank, DuplicateNameError, localInputToIso, parseWaterParameterFields, saveLivestock, saveTank } from '@/db';
-import { buildTimeline, deleteLog, LOG_KINDS, LOG_KIND_INFO, type LogKind, type LogRecord } from '@/timeline';
+import { buildTimeline, deleteLog, LOG_KINDS, saveLog as saveLogRecord, LOG_KIND_INFO, type LogKind, type LogRecord } from '@/timeline';
 import TankForm, { type TankFormData } from '@/components/TankForm';
 import LivestockForm, { type LivestockFormData } from '@/components/LivestockForm';
 import LivestockList from '@/components/LivestockList';
@@ -74,11 +73,9 @@ export default function TankDetailPage() {
   const closeSheet = () => setSheet(null);
   const editingLog = sheet?.type === 'log' ? sheet.editing : undefined;
 
-  /** Adds a new log, or replaces the one being edited (replacing also drops fields that were cleared). */
-  async function saveLog<T extends { id?: number }>(table: Table<T, number>, record: T) {
-    const id = editingLog?.record.id;
-    if (id !== undefined) await table.put({ ...record, id });
-    else await table.add(record);
+  /** Adds a new log, or replaces the one being edited. Deaths and births also update livestock counts. */
+  async function saveLog(log: LogRecord) {
+    await saveLogRecord(log, editingLog);
     closeSheet();
   }
 
@@ -114,33 +111,33 @@ export default function TankDetailPage() {
   }
 
   async function handleWaterParameterSubmit({ loggedAt, comment, ...fields }: WaterParameterFormData) {
-    await saveLog(db.waterParameters, {
+    await saveLog({ kind: 'waterTest', record: {
       tankId,
       loggedAt: localInputToIso(loggedAt),
       comment: comment.trim() || undefined,
       ...parseWaterParameterFields(fields),
-    });
+    } });
   }
 
   async function handleWaterChangeSubmit({ percentage, dateTime, comment }: WaterChangeFormData) {
-    await saveLog(db.waterChanges, { tankId, percentage, dateTime: localInputToIso(dateTime), comment: comment.trim() || undefined });
+    await saveLog({ kind: 'waterChange', record: { tankId, percentage, dateTime: localInputToIso(dateTime), comment: comment.trim() || undefined } });
   }
 
   async function handleAdditiveSubmit({ dosedAt, comment, ...rest }: AdditiveFormData) {
-    await saveLog(db.additiveDoses, { ...rest, tankId, dosedAt: localInputToIso(dosedAt), comment: comment.trim() || undefined });
+    await saveLog({ kind: 'dose', record: { ...rest, tankId, dosedAt: localInputToIso(dosedAt), comment: comment.trim() || undefined } });
   }
 
   async function handleFilterCleaningSubmit({ cleanedAt, filterName, comment }: FilterCleaningFormData) {
-    await saveLog(db.filterCleanings, {
+    await saveLog({ kind: 'filterCleaning', record: {
       tankId,
       cleanedAt: localInputToIso(cleanedAt),
       filterName: filterName || undefined,
       comment: comment.trim() || undefined,
-    });
+    } });
   }
 
   async function handleMedicalSubmit({ type, occurredAt, speciesName, condition, count, comment }: MedicalFormData) {
-    await saveLog(db.medicalEvents, {
+    await saveLog({ kind: 'medical', record: {
       tankId,
       type,
       occurredAt: localInputToIso(occurredAt),
@@ -148,17 +145,17 @@ export default function TankDetailPage() {
       condition: condition || undefined,
       count: count ? Number(count) : undefined,
       comment: comment.trim() || undefined,
-    });
+    } });
   }
 
   async function handleDeathSubmit({ speciesName, count, diedAt, description }: DeathLogFormData) {
-    await saveLog(db.deathEvents, {
+    await saveLog({ kind: 'death', record: {
       tankId,
       speciesName,
       count,
       createdAt: localInputToIso(diedAt),
       description: description.trim() || undefined,
-    });
+    } });
   }
 
   if (tank === undefined || logs === undefined) return <p className="p-8 text-center text-ink-muted">Loading…</p>;

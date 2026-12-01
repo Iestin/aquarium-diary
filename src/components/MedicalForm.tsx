@@ -119,6 +119,7 @@ export default function MedicalForm({ knownSpecies, knownConditions, initialValu
         <div>
           <label htmlFor="medicalCount" className={labelClass}>{fields.count}</label>
           <input type="number" id="medicalCount" value={count} onChange={(e) => setCount(e.target.value)} min="1" inputMode="numeric" className={inputClass} />
+          {type === 'birth' && <p className="mt-1 text-xs text-ink-muted">Added to the species' livestock count.</p>}
         </div>
       )}
 

@@ -105,6 +105,64 @@ export async function saveLivestock(
   });
 }
 
+// ---- Livestock counts from logs ------------------------------------------
+
+/** How a log changes the tank's livestock: deaths subtract, births add. Null if it doesn't. */
+export function livestockChange(kind: string, record: unknown): { speciesName: string; delta: number } | null {
+  if (kind === 'death') {
+    const death = record as DeathEvent;
+    return { speciesName: death.speciesName, delta: -death.count };
+  }
+  if (kind === 'medical') {
+    const event = record as MedicalEvent;
+    if (event.type === 'birth' && event.speciesName && event.count) {
+      return { speciesName: event.speciesName, delta: event.count };
+    }
+  }
+  return null;
+}
+
+/**
+ * Updates livestock counts when a log is saved or deleted. `previous` is the entry's old
+ * version (editing or deleting) and `next` the new one (adding or editing). The two are netted
+ * per species first, so editing just the notes of an old death changes nothing. Names match
+ * ignoring case; counts never go below 0. Only a birth may add a species that isn't in the
+ * tank, so undoing a death never brings back a species you removed.
+ * Call inside a transaction that includes db.livestock.
+ */
+export async function applyLivestockChanges(
+  tankId: number,
+  previous?: { kind: string; record: unknown },
+  next?: { kind: string; record: unknown },
+): Promise<void> {
+  const net = new Map<string, { name: string; delta: number; fromBirth: boolean }>();
+  const add = (log: { kind: string; record: unknown } | undefined, sign: 1 | -1) => {
+    const change = log && livestockChange(log.kind, log.record);
+    if (!change) return;
+    const name = change.speciesName.trim();
+    const entry = net.get(name.toLowerCase()) ?? { name, delta: 0, fromBirth: false };
+    entry.delta += change.delta * sign;
+    if (sign === 1 && change.delta > 0) entry.fromBirth = true;
+    net.set(name.toLowerCase(), entry);
+  };
+  add(previous, -1);
+  add(next, 1);
+
+  for (const [wanted, { name, delta, fromBirth }] of net) {
+    if (delta === 0) continue;
+    const existing = await db.livestock
+      .where('tankId')
+      .equals(tankId)
+      .filter((item) => item.name.trim().toLowerCase() === wanted)
+      .first();
+    if (existing?.id !== undefined) {
+      await db.livestock.update(existing.id, { count: Math.max(0, existing.count + delta) });
+    } else if (delta > 0 && fromBirth) {
+      await db.livestock.add({ tankId, name, count: delta, createdAt: new Date().toISOString() });
+    }
+  }
+}
+
 export async function deleteTank(tankId: number): Promise<void> {
   await db.transaction('rw', [db.tanks, ...TANK_CHILD_TABLES], async () => {
     await Promise.all(TANK_CHILD_TABLES.map((table) => table.where('tankId').equals(tankId).delete()));

@@ -53,6 +53,7 @@ export default function DeathLogForm({ knownSpecies, initialValues, onSubmit, on
         <div>
           <label htmlFor="count" className={labelClass}>Count</label>
           <input type="number" id="count" value={count} onChange={(e) => setCount(e.target.value)} min="1" inputMode="numeric" className={inputClass} required />
+          <p className="mt-1 text-xs text-ink-muted">Subtracted from the tank's livestock count.</p>
         </div>
         <div>
           <label htmlFor="diedAt" className={labelClass}>Found</label>
