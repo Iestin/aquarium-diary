@@ -40,7 +40,7 @@ Or run it straight on a connected phone with `npx cap run android`.
 ## Install from GitHub
 
 Every push to `main` publishes a signed APK as a [release](https://github.com/Iestin/aquarium-diary/releases/latest).
-On the phone, sign in to GitHub in the browser, open that page and download `aquarium-diary.apk`.
+On the phone, open that page in the browser and download `aquarium-diary.apk`.
 Each release installs over the previous one and keeps the app's data.
 
 Releases are signed with a permanent key that lives outside the repo, in `~/.android-keys/aquarium-diary/`
