@@ -6,8 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "test": "vitest run",
     "preview": "vite preview",
-    "icons": "node scripts/render-icons.cjs && capacitor-assets generate --android --iconBackgroundColor '#0e7490' --iconBackgroundColorDark '#0e7490' --splashBackgroundColor '#0e7490' --splashBackgroundColorDark '#030712'"
+    "icons": "node scripts/render-icons.cjs && capacitor-assets generate --android --iconBackgroundColor '#0e7490' --iconBackgroundColorDark '#0e7490' --splashBackgroundColor '#0e7490' --splashBackgroundColorDark '#04121a'"
   },
   "dependencies": {
     "@capacitor/android": "~8.4",
@@ -36,6 +37,7 @@
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.15",
     "typescript": "^5.6.3",
-    "vite": "^5.4.11"
+    "vite": "^5.4.11",
+    "vitest": "^2.1.9"
   }
 }
