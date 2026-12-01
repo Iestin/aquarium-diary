@@ -15,7 +15,8 @@ npm run dev
 
 ## Build the Android app
 
-Needs JDK 21 and the Android SDK.
+Needs JDK 21 and the Android SDK. If JDK 21 isn't your default Java, prefix the Gradle command with
+`JAVA_HOME=/opt/homebrew/opt/openjdk@21` (Homebrew path on macOS).
 
 ```sh
 npm run build
@@ -25,4 +26,4 @@ cd android && ./gradlew assembleDebug
 ```
 
 Or open `android/` in Android Studio with `npx cap open android`.
-CI builds the same debug APK on every push to `main` and on pull requests (see the workflow's artifacts).
+CI builds the same debug APK on every push to any branch; download it from the run's artifacts.
