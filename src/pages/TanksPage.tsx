@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { format } from 'date-fns';
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { Tank } from '@/types';
 import { db, deleteTank, DuplicateNameError, exportBackup, importBackup, saveTank } from '@/db';
@@ -37,7 +38,7 @@ export default function TanksPage() {
   async function handleExport() {
     try {
       const backup = await exportBackup();
-      await saveTextFile(`aquarium-diary-${backup.exportedAt.slice(0, 10)}.json`, JSON.stringify(backup, null, 2), 'application/json');
+      await saveTextFile(`aquarium-diary-${format(new Date(), 'yyyy-MM-dd')}.json`, JSON.stringify(backup, null, 2), 'application/json');
     } catch (err) {
       // Closing the Android share sheet without picking a target also rejects; that's not an error.
       if (!(err instanceof Error && /cancel/i.test(err.message))) setError('Export failed.');
